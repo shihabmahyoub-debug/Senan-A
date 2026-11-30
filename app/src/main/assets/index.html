@@ -272,8 +272,7 @@ function scanCurrentScreen(){
   }
 
   window.SenanAndroid.performAction("scan", "");
-  result.textContent = "تم إرسال طلب فحص الشاشة. راجع سجل Android.";
-  addLog("طلب فحص الشاشة");
+  result.textContent = window.SenanAndroid.getScanResult();
 }
 
 function addApp(){
