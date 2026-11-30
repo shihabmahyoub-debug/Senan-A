@@ -24,9 +24,6 @@ class SenanAutomationService : AccessibilityService() {
         }
     }
 
-    fun getLastScanResult(): String {
-        return lastScanResult
-    }
 }
 
     override fun onServiceConnected() {
