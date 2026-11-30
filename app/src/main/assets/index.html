@@ -289,8 +289,18 @@ function addTask(){
   const nameInput = document.getElementById("taskName");
   const name = nameInput.value.trim();
   const app = document.getElementById("taskApp").value;
+
   if(!name) return alert("اكتب اسم المهمة أولاً.");
-  tasks.push({name, app, done:false}); nameInput.value = ""; save(); addLog("إنشاء مهمة: " + name);
+
+  if(app && window.SenanAndroid &&
+     typeof window.SenanAndroid.setTargetApp === "function"){
+    window.SenanAndroid.setTargetApp(app);
+  }
+
+  tasks.push({name, app, done:false});
+  nameInput.value = "";
+  save();
+  addLog("إنشاء مهمة: " + name);
 }
 function completeTask(index){
   tasks[index].done = !tasks[index].done; save();
