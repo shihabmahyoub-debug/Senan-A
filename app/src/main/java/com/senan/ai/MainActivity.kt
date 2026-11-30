@@ -88,8 +88,15 @@ fun setTargetApp(packageName: String) {
 }
 @JavascriptInterface
 fun getScanResult(): String {
-    return SenanAutomationService.lastScanResult
-}
+    val packageName = SenanAutomationService.lastScanPackage
+    val result = SenanAutomationService.lastScanResult
+
+    if (packageName != "com.blockchainvault") {
+        return "لم يتم العثور على قراءة جديدة من Pi Network.\nمصدر آخر قراءة: $packageName"
+    }
+
+    return "مصدر القراءة: Pi Network\n\n$result"
+}      
         @JavascriptInterface
         fun schedule(
             delayMinutes: Int,
