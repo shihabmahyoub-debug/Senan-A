@@ -27,6 +27,7 @@ var targetPackage: String = ""
         if (action.lowercase() == "scan") {
             instance?.executeAction(action, value)
         } else {
+            actionApproved = false
             pendingAction = action
             pendingValue = value
         }
@@ -37,7 +38,8 @@ var targetPackage: String = ""
         val service = instance ?: return@post
 
         if (pendingAction.isBlank() ||
-            targetPackage.isBlank()
+            targetPackage.isBlank() ||
+            actionApproved
         ) return@post
 
         val intent = service.packageManager
@@ -45,15 +47,20 @@ var targetPackage: String = ""
             ?: return@post
 
         intent.addFlags(
-    android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-)
+            android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+        )
 
-actionApproved = true
+        actionApproved = true
 
-service.startActivity(intent)
+        try {
+            service.startActivity(intent)
+        } catch (e: Exception) {
+            actionApproved = false
+        }
     }
 }
     fun rejectPendingAction() {
+    actionApproved = false
     pendingAction = ""
     pendingValue = ""
 }
