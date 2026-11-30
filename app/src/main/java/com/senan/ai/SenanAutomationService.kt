@@ -11,15 +11,23 @@ import android.view.accessibility.AccessibilityNodeInfo
 class SenanAutomationService : AccessibilityService() {
 
     companion object {
-        @Volatile
-        private var instance: SenanAutomationService? = null
+    @Volatile
+    private var instance: SenanAutomationService? = null
 
-        fun perform(action: String, value: String) {
-            Handler(Looper.getMainLooper()).post {
-                instance?.executeAction(action, value)
-            }
+    @Volatile
+    var lastScanResult: String = "لم يتم فحص أي شاشة بعد"
+        private set
+
+    fun perform(action: String, value: String) {
+        Handler(Looper.getMainLooper()).post {
+            instance?.executeAction(action, value)
         }
     }
+
+    fun getLastScanResult(): String {
+        return lastScanResult
+    }
+}
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -32,22 +40,40 @@ class SenanAutomationService : AccessibilityService() {
 }
 
 private fun scanScreen(node: AccessibilityNodeInfo) {
-    val text = node.text?.toString() ?: ""
-    val description = node.contentDescription?.toString() ?: ""
+    val result = StringBuilder()
 
-    if (text.isNotBlank() || description.isNotBlank()) {
-        android.util.Log.d(
-            "SENAN_SCAN",
-            "Text: $text | Description: $description"
-        )
+    fun readNodes(current: AccessibilityNodeInfo) {
+        val text = current.text?.toString().orEmpty()
+        val description = current.contentDescription?.toString().orEmpty()
+        val viewId = current.viewIdResourceName.orEmpty()
+
+        if (
+            text.isNotBlank() ||
+            description.isNotBlank() ||
+            current.isClickable
+        ) {
+            val line = "النص: $text | الوصف: $description | ID: $viewId | قابل للنقر: ${current.isClickable} | مفعّل: ${current.isEnabled}"
+
+            result.append(line).append("\n")
+
+            android.util.Log.d("SENAN_SCAN", line)
+        }
+
+        for (i in 0 until current.childCount) {
+            val child = current.getChild(i) ?: continue
+            readNodes(child)
+            child.recycle()
+        }
     }
 
-    for (i in 0 until node.childCount) {
-        val child = node.getChild(i) ?: continue
-        scanScreen(child)
-        child.recycle()
+    readNodes(node)
+
+    lastScanResult = if (result.isEmpty()) {
+        "لم يتم العثور على عناصر قابلة للقراءة"
+    } else {
+        result.toString()
     }
-}
+}   
     override fun onInterrupt() {
         // إيقاف التفاعل عند مقاطعة الخدمة
     }
