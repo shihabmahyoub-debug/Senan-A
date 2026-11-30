@@ -261,6 +261,21 @@ function addLog(message){
   logs.unshift(new Date().toLocaleTimeString("ar") + " — " + message);
   logs = logs.slice(0,100); save(); render();
 }
+  
+function scanCurrentScreen(){
+  const result = document.getElementById("scanResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.performAction !== "function") {
+    result.textContent = "ربط Android غير متاح.";
+    return;
+  }
+
+  window.SenanAndroid.performAction("scan", "");
+  result.textContent = "تم إرسال طلب فحص الشاشة. راجع سجل Android.";
+  addLog("طلب فحص الشاشة");
+}
+
 function addApp(){
   const input = document.getElementById("appName");
   const name = input.value.trim();
