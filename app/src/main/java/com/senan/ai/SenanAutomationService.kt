@@ -34,20 +34,24 @@ var targetPackage: String = ""
     }
 
  override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-    val root = rootInActiveWindow ?: return
+    if (event == null) return
 
+    val root = rootInActiveWindow ?: return
     val currentPackage = root.packageName?.toString() ?: return
 
+    // تجاهل شاشة SENAN
+    if (currentPackage == applicationContext.packageName) {
+        return
+    }
+
+    // قراءة التطبيق المستهدف فقط
     if (targetPackage.isNotEmpty() &&
         currentPackage != targetPackage
     ) {
         return
     }
 
-    if (currentPackage == applicationContext.packageName) {
-        return
-    }
-
+    // فحص الشاشة وحفظ النتائج
     scanScreen(root)
 }
     private fun scanScreen(node: AccessibilityNodeInfo) {
