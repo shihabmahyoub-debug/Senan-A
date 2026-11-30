@@ -13,10 +13,12 @@ class SenanAutomationService : AccessibilityService() {
     companion object {
     @Volatile
     private var instance: SenanAutomationService? = null
+@Volatile
+var lastScanResult: String = "لم يتم فحص أي شاشة بعد"
+    private set
 
-    @Volatile
-    var lastScanResult: String = "لم يتم فحص أي شاشة بعد"
-        private set
+@Volatile
+var targetPackage: String = ""
 
     fun perform(action: String, value: String) {
         Handler(Looper.getMainLooper()).post {
@@ -34,13 +36,21 @@ class SenanAutomationService : AccessibilityService() {
  override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     val root = rootInActiveWindow ?: return
 
-    if (root.packageName?.toString() == applicationContext.packageName) {
+    val currentPackage = root.packageName?.toString() ?: return
+
+    if (targetPackage.isNotEmpty() &&
+        currentPackage != targetPackage
+    ) {
+        return
+    }
+
+    if (currentPackage == applicationContext.packageName) {
         return
     }
 
     scanScreen(root)
 }
-private fun scanScreen(node: AccessibilityNodeInfo) {
+    private fun scanScreen(node: AccessibilityNodeInfo) {
     val result = StringBuilder()
 
     fun readNodes(current: AccessibilityNodeInfo) {
