@@ -83,6 +83,19 @@ class MainActivity : Activity() {
             SenanAutomationService.perform(action, value)
         }
         @JavascriptInterface
+fun approveAction() {
+    SenanAutomationService.approvePendingAction()
+}
+
+@JavascriptInterface
+fun rejectAction() {
+    SenanAutomationService.rejectPendingAction()
+}
+@JavascriptInterface
+fun getPendingAction(): String {
+    return SenanAutomationService.pendingAction
+}
+        @JavascriptInterface
 fun setTargetApp(packageName: String) {
     SenanAutomationService.targetPackage = packageName
 }
