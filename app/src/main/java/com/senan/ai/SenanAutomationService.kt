@@ -76,14 +76,13 @@ var targetPackage: String = ""
             child.recycle()
         }
     }
+readNodes(node)
+lastScanPackage = node.packageName?.toString().orEmpty()
 
-    readNodes(node)
-
-    lastScanResult = if (result.isEmpty()) {
-        "لم يتم العثور على عناصر قابلة للقراءة"
-    } else {
-        result.toString()
-    }
+lastScanResult = if (result.isEmpty()) {
+    "لم يتم العثور على عناصر قابلة للقراءة"
+} else {
+    result.toString()
 }   
     override fun onInterrupt() {
         // إيقاف التفاعل عند مقاطعة الخدمة
