@@ -56,21 +56,21 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openApp(packageName: String): Boolean {
-            return try {
-                val intent = packageManager
-                    .getLaunchIntentForPackage(packageName)
+    return try {
+        val intent = packageManager
+            .getLaunchIntentForPackage(packageName)
 
-                if (intent != null) {
-                    startActivity(intent)
-                    true
-                } else {
-                    false
-                }
-            } catch (e: Exception) {
-                false
-            }
+        if (intent != null) {
+            SenanAutomationService.targetPackage = packageName
+            startActivity(intent)
+            true
+        } else {
+            false
         }
-
+    } catch (e: Exception) {
+        false
+    }
+}
         @JavascriptInterface
         fun openAccessibilitySettings() {
             startActivity(
