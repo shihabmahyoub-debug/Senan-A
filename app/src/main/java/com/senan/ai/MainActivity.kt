@@ -83,7 +83,6 @@ class MainActivity : Activity() {
             SenanAutomationService.perform(action, value)
         }
 @JavascriptInterface
-@JavascriptInterface
 fun getScanResult(): String {
     return SenanAutomationService.lastScanResult
 }
