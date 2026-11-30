@@ -165,10 +165,32 @@ button{cursor:pointer}
       <div class="panel"><h3>قائمة المهام</h3><div id="tasksList"></div></div>
 <div class="panel">
   <h3>🧠 ذكاء SENAN</h3>
+
   <button class="primary" onclick="scanCurrentScreen()">
     🔍 فحص الشاشة
   </button>
+
   <p id="scanResult" class="muted">بانتظار الفحص...</p>
+
+  <hr>
+
+  <h3>🛡️ موافقة تنفيذ الأوامر</h3>
+
+  <p id="pendingActionStatus" class="muted">
+    لا يوجد أمر ينتظر الموافقة.
+  </p>
+
+  <button class="primary" onclick="showPendingAction()">
+    🔎 عرض الأمر المنتظر
+  </button>
+
+  <button onclick="approvePendingAction()">
+    ✅ موافقة وتنفيذ
+  </button>
+
+  <button onclick="rejectPendingAction()">
+    ❌ رفض الأمر
+  </button>
 </div>
     </section>
     <section id="schedule" class="page">
@@ -273,6 +295,41 @@ function scanCurrentScreen(){
 
   result.textContent = window.SenanAndroid.getScanResult();
   addLog("عرض آخر نتائج فحص الشاشة");
+}
+  function showPendingAction(){
+  const status = document.getElementById("pendingActionStatus");
+
+  if (!window.SenanAndroid) {
+    status.textContent = "ربط Android غير متاح.";
+    return;
+  }
+
+  const action = window.SenanAndroid.getPendingAction();
+
+  status.textContent = action
+    ? "الأمر المنتظر: " + action
+    : "لا يوجد أمر ينتظر الموافقة.";
+}
+
+function approvePendingAction(){
+  const status = document.getElementById("pendingActionStatus");
+
+  const action = window.SenanAndroid.getPendingAction();
+
+  if (!action) {
+    status.textContent = "لا يوجد أمر لتنفيذه.";
+    return;
+  }
+
+  window.SenanAndroid.approveAction();
+  status.textContent = "تمت الموافقة وإرسال الأمر للتنفيذ.";
+}
+
+function rejectPendingAction(){
+  const status = document.getElementById("pendingActionStatus");
+
+  window.SenanAndroid.rejectAction();
+  status.textContent = "تم رفض الأمر وإلغاؤه.";
 }
 
 function addApp(){
