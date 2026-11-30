@@ -31,10 +31,13 @@ class SenanAutomationService : AccessibilityService() {
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-    if (event?.packageName?.toString() == packageName) return
-
+ override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     val root = rootInActiveWindow ?: return
+
+    if (root.packageName?.toString() == applicationContext.packageName) {
+        return
+    }
+
     scanScreen(root)
 }
 private fun scanScreen(node: AccessibilityNodeInfo) {
