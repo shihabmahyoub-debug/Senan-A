@@ -82,7 +82,10 @@ class MainActivity : Activity() {
         fun performAction(action: String, value: String) {
             SenanAutomationService.perform(action, value)
         }
-
+@JavascriptInterface
+fun getScanResult(): String {
+    return SenanAutomationService.getLastScanResult()
+}
         @JavascriptInterface
         fun schedule(
             delayMinutes: Int,
