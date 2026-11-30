@@ -34,14 +34,23 @@ var targetPackage: String = ""
 }
     fun approvePendingAction() {
     Handler(Looper.getMainLooper()).post {
-        val action = pendingAction
-        val value = pendingValue
+        val service = instance ?: return@post
 
-        if (action.isNotEmpty()) {
-            pendingAction = ""
-            pendingValue = ""
-            instance?.executeAction(action, value)
-        }
+        if (pendingAction.isBlank() ||
+            targetPackage.isBlank()
+        ) return@post
+
+        val intent = service.packageManager
+            .getLaunchIntentForPackage(targetPackage)
+            ?: return@post
+
+        intent.addFlags(
+    android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+)
+
+actionApproved = true
+
+service.startActivity(intent)
     }
 }
     fun rejectPendingAction() {
@@ -52,8 +61,9 @@ var targetPackage: String = ""
 var pendingAction: String = ""
  @Volatile
 var pendingValue: String = ""       
-}
-
+@Volatile
+var actionApproved: Boolean = false        
+    }
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
@@ -71,7 +81,7 @@ var pendingValue: String = ""
     }
 
     // قراءة التطبيق المستهدف فقط
-    if (targetPackage.isNotEmpty() &&
+    if (targetPackage.isEmpty() ||
         currentPackage != targetPackage
     ) {
         return
@@ -79,6 +89,20 @@ var pendingValue: String = ""
 
     // فحص الشاشة وحفظ النتائج
     scanScreen(root)
+
+    // تنفيذ الأمر بعد موافقة المستخدم
+    if (actionApproved) {
+        val action = pendingAction
+        val value = pendingValue
+
+        if (action.isNotEmpty()) {
+            actionApproved = false
+            pendingAction = ""
+            pendingValue = ""
+
+            executeAction(action, value)
+        }
+    }
 }
     private fun scanScreen(node: AccessibilityNodeInfo) {
     val result = StringBuilder()
