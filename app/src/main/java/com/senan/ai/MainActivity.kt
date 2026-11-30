@@ -82,6 +82,10 @@ class MainActivity : Activity() {
         fun performAction(action: String, value: String) {
             SenanAutomationService.perform(action, value)
         }
+        @JavascriptInterface
+fun setTargetApp(packageName: String) {
+    SenanAutomationService.targetPackage = packageName
+}
 @JavascriptInterface
 fun getScanResult(): String {
     return SenanAutomationService.lastScanResult
