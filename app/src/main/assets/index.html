@@ -305,10 +305,16 @@ function scanCurrentScreen(){
   }
 
   const action = window.SenanAndroid.getPendingAction();
+  const value = window.SenanAndroid.getPendingValue();
 
-  status.textContent = action
-    ? "الأمر المنتظر: " + action
-    : "لا يوجد أمر ينتظر الموافقة.";
+  if (!action) {
+    status.textContent = "لا يوجد أمر ينتظر الموافقة.";
+    return;
+  }
+
+  status.textContent =
+    "نوع الأمر: " + action +
+    " | العنصر المستهدف: " + value;
 }
 
 function approvePendingAction(){
