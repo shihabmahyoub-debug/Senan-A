@@ -88,6 +88,7 @@ lastScanResult = if (result.isEmpty()) {
 } else {
     result.toString()
 }   
+    }
     override fun onInterrupt() {
         // إيقاف التفاعل عند مقاطعة الخدمة
     }
