@@ -18,14 +18,40 @@ var lastScanResult: String = "لم يتم فحص أي شاشة بعد"
     private set
 
 @Volatile
-var targetPackage: String = ""
+var lastScanPackage: String = ""
 
+@Volatile
+var targetPackage: String = ""
     fun perform(action: String, value: String) {
-        Handler(Looper.getMainLooper()).post {
+    Handler(Looper.getMainLooper()).post {
+        if (action.lowercase() == "scan") {
+            instance?.executeAction(action, value)
+        } else {
+            pendingAction = action
+            pendingValue = value
+        }
+    }
+}
+    fun approvePendingAction() {
+    Handler(Looper.getMainLooper()).post {
+        val action = pendingAction
+        val value = pendingValue
+
+        if (action.isNotEmpty()) {
+            pendingAction = ""
+            pendingValue = ""
             instance?.executeAction(action, value)
         }
     }
-
+}
+    fun rejectPendingAction() {
+    pendingAction = ""
+    pendingValue = ""
+}
+@Volatile
+var pendingAction: String = ""
+ @Volatile
+var pendingValue: String = ""       
 }
 
     override fun onServiceConnected() {
