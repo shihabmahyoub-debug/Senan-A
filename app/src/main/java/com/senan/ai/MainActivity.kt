@@ -95,6 +95,10 @@ fun rejectAction() {
 fun getPendingAction(): String {
     return SenanAutomationService.pendingAction
 }
+@JavascriptInterface
+fun getPendingValue(): String {
+    return SenanAutomationService.pendingValue
+}
         @JavascriptInterface
 fun setTargetApp(packageName: String) {
     SenanAutomationService.targetPackage = packageName
