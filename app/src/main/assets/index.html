@@ -266,13 +266,13 @@ function scanCurrentScreen(){
   const result = document.getElementById("scanResult");
 
   if (!window.SenanAndroid ||
-      typeof window.SenanAndroid.performAction !== "function") {
+      typeof window.SenanAndroid.getScanResult !== "function") {
     result.textContent = "ربط Android غير متاح.";
     return;
   }
 
-  window.SenanAndroid.performAction("scan", "");
   result.textContent = window.SenanAndroid.getScanResult();
+  addLog("عرض آخر نتائج فحص الشاشة");
 }
 
 function addApp(){
