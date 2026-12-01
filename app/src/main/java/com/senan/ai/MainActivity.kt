@@ -1,3 +1,4 @@
+
 package com.senan.ai
 
 import android.app.Activity
@@ -11,13 +12,14 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
-
-import android.net.Uri
 import java.io.File
 import java.io.FileOutputStream
 
 class MainActivity : Activity() {
+
     private lateinit var webView: WebView
+
+    private val MODEL_PICKER_REQUEST = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,74 +37,82 @@ class MainActivity : Activity() {
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
     }
-    
-}
-private val MODEL_PICKER_REQUEST = 1001
 
-private fun openModelPicker() {
-    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-        addCategory(Intent.CATEGORY_OPENABLE)
-        type = "*/*"
+    private fun openModelPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+
+        startActivityForResult(intent, MODEL_PICKER_REQUEST)
     }
 
-    startActivityForResult(intent, MODEL_PICKER_REQUEST)
-}
-
-override fun onActivityResult(
-    requestCode: Int,
-    resultCode: Int,
-    data: Intent?
-) {
-    super.onActivityResult(requestCode, resultCode, data)
-
-    if (requestCode == MODEL_PICKER_REQUEST &&
-        resultCode == Activity.RESULT_OK
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
     ) {
-        val uri = data?.data ?: return
+        super.onActivityResult(requestCode, resultCode, data)
 
-        Thread {
-            try {
-                val directory = File(filesDir, "models")
-                if (!directory.exists()) {
-                    directory.mkdirs()
-                }
+        if (requestCode == MODEL_PICKER_REQUEST &&
+            resultCode == Activity.RESULT_OK
+        ) {
+            val uri = data?.data ?: return
 
-                val modelFile = File(directory, "model.pte")
+            Thread {
+                try {
+                    val directory = File(
+                        this@MainActivity.filesDir,
+                        "models"
+                    )
 
-                contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(modelFile).use { output ->
-                        input.copyTo(output)
+                    if (!directory.exists()) {
+                        directory.mkdirs()
                     }
-                } ?: throw Exception("تعذر قراءة الملف")
 
-                runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        "تم استيراد النموذج بنجاح",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+                    val modelFile = File(directory, "model.pte")
 
-            } catch (e: Exception) {
-                runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        "فشل الاستيراد: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    val inputStream =
+                        this@MainActivity.contentResolver
+                            .openInputStream(uri)
+                            ?: throw Exception("تعذر قراءة الملف")
+
+                    inputStream.use { input ->
+                        FileOutputStream(modelFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+
+                    this@MainActivity.runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "تم استيراد النموذج بنجاح",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+
+                } catch (e: Exception) {
+                    this@MainActivity.runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "فشل الاستيراد: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
-            }
-        }.start()
+            }.start()
+        }
     }
-}
 
     inner class SenanBridge {
-@JavascriptInterface
-fun chooseModel() {
-    this@MainActivity.runOnUiThread {
-        openModelPicker()
-    }
-}
+
+        @JavascriptInterface
+        fun chooseModel() {
+            this@MainActivity.runOnUiThread {
+                openModelPicker()
+            }
+        }
+
         @JavascriptInterface
         fun getInstalledApps(): String {
             val apps = JSONArray()
@@ -114,7 +124,10 @@ fun chooseModel() {
 
             for (app in installed) {
                 val item = JSONObject()
-                item.put("name", manager.getApplicationLabel(app).toString())
+                item.put(
+                    "name",
+                    manager.getApplicationLabel(app).toString()
+                )
                 item.put("packageName", app.packageName)
                 apps.put(item)
             }
@@ -124,21 +137,22 @@ fun chooseModel() {
 
         @JavascriptInterface
         fun openApp(packageName: String): Boolean {
-    return try {
-        val intent = packageManager
-            .getLaunchIntentForPackage(packageName)
+            return try {
+                val intent = packageManager
+                    .getLaunchIntentForPackage(packageName)
 
-        if (intent != null) {
-            SenanAutomationService.targetPackage = packageName
-            startActivity(intent)
-            true
-        } else {
-            false
+                if (intent != null) {
+                    SenanAutomationService.targetPackage = packageName
+                    startActivity(intent)
+                    true
+                } else {
+                    false
+                }
+            } catch (e: Exception) {
+                false
+            }
         }
-    } catch (e: Exception) {
-        false
-    }
-}
+
         @JavascriptInterface
         fun openAccessibilitySettings() {
             startActivity(
@@ -150,38 +164,47 @@ fun chooseModel() {
         fun performAction(action: String, value: String) {
             SenanAutomationService.perform(action, value)
         }
+
         @JavascriptInterface
-fun approveAction() {
-    SenanAutomationService.approvePendingAction()
-}
+        fun approveAction() {
+            SenanAutomationService.approvePendingAction()
+        }
 
-@JavascriptInterface
-fun rejectAction() {
-    SenanAutomationService.rejectPendingAction()
-}
-@JavascriptInterface
-fun getPendingAction(): String {
-    return SenanAutomationService.pendingAction
-}
-@JavascriptInterface
-fun getPendingValue(): String {
-    return SenanAutomationService.pendingValue
-}
         @JavascriptInterface
-fun setTargetApp(packageName: String) {
-    SenanAutomationService.targetPackage = packageName
-}
-@JavascriptInterface
-fun getScanResult(): String {
-    val packageName = SenanAutomationService.lastScanPackage
-    val result = SenanAutomationService.lastScanResult
+        fun rejectAction() {
+            SenanAutomationService.rejectPendingAction()
+        }
 
-    if (packageName != "com.blockchainvault") {
-        return "لم يتم العثور على قراءة جديدة من Pi Network.\nمصدر آخر قراءة: $packageName"
-    }
+        @JavascriptInterface
+        fun getPendingAction(): String {
+            return SenanAutomationService.pendingAction
+        }
 
-    return "مصدر القراءة: Pi Network\n\n$result"
-}      
+        @JavascriptInterface
+        fun getPendingValue(): String {
+            return SenanAutomationService.pendingValue
+        }
+
+        @JavascriptInterface
+        fun setTargetApp(packageName: String) {
+            SenanAutomationService.targetPackage = packageName
+        }
+
+        @JavascriptInterface
+        fun getScanResult(): String {
+            val packageName =
+                SenanAutomationService.lastScanPackage
+
+            val result =
+                SenanAutomationService.lastScanResult
+
+            if (packageName != "com.blockchainvault") {
+                return "لم يتم العثور على قراءة جديدة من Pi Network.\nمصدر آخر قراءة: $packageName"
+            }
+
+            return "مصدر القراءة: Pi Network\n\n$result"
+        }
+
         @JavascriptInterface
         fun schedule(
             delayMinutes: Int,
