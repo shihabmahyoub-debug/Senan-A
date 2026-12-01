@@ -228,7 +228,21 @@ button{cursor:pointer}
     <section id="settings" class="page">
       <h2 class="section-title">⚙ الإعدادات</h2>
       <div class="panel"><h3>SENAN AI</h3><p class="muted">واجهة تجريبية محلية — الإصدار 1.1</p><p class="muted">لا توجد في هذه النسخة خدمة تنفيذ تلقائي أو جدولة تعمل بالخلفية.</p></div>
-      <div class="panel"><h3>حالة الربط مع Android</h3><p class="muted" id="bridgeStatus">جارٍ التحقق من الربط…</p></div>
+      <div class="panel">
+  <h3>حالة الربط مع Android</h3>
+  <p class="muted" id="bridgeStatus">جارٍ التحقق من الربط…</p>
+</div>
+
+<div class="panel">
+  <h3>🧠 نموذج الذكاء البصري</h3>
+  <p class="muted">
+    استيراد نموذج LFM 2.5 لتجهيز التحليل البصري محلياً.
+  </p>
+  <button class="primary" onclick="chooseModel()">
+    📁 استيراد ملف النموذج
+  </button>
+  <p class="muted" id="modelStatus">لم يتم استيراد النموذج بعد.</p>
+</div>
     </section>
   </main>
 </div>
@@ -270,7 +284,18 @@ function showPage(id){
   document.querySelectorAll(".bottom-nav button").forEach(b =>
     b.classList.toggle("active", b.dataset.page === id)
   );
+function chooseModel() {
+  const status = document.getElementById("modelStatus");
 
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.chooseModel !== "function") {
+    status.textContent = "ميزة استيراد النموذج غير متاحة.";
+    return;
+  }
+
+  status.textContent = "اختر ملف النموذج من هاتفك...";
+  window.SenanAndroid.chooseModel();
+}
   render();
 
   if (id === "apps" || id === "tasks") {
