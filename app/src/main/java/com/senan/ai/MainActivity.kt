@@ -12,8 +12,11 @@ import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 
-class MainActivity : Activity() {
+import android.net.Uri
+import java.io.File
+import java.io.FileOutputStream
 
+class MainActivity : Activity() {
     private lateinit var webView: WebView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,9 +35,74 @@ class MainActivity : Activity() {
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
     }
+    
+}
+private val MODEL_PICKER_REQUEST = 1001
+
+private fun openModelPicker() {
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "*/*"
+    }
+
+    startActivityForResult(intent, MODEL_PICKER_REQUEST)
+}
+
+override fun onActivityResult(
+    requestCode: Int,
+    resultCode: Int,
+    data: Intent?
+) {
+    super.onActivityResult(requestCode, resultCode, data)
+
+    if (requestCode == MODEL_PICKER_REQUEST &&
+        resultCode == Activity.RESULT_OK
+    ) {
+        val uri = data?.data ?: return
+
+        Thread {
+            try {
+                val directory = File(filesDir, "models")
+                if (!directory.exists()) {
+                    directory.mkdirs()
+                }
+
+                val modelFile = File(directory, "model.pte")
+
+                contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(modelFile).use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: throw Exception("تعذر قراءة الملف")
+
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "تم استيراد النموذج بنجاح",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "فشل الاستيراد: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
+    }
+}
 
     inner class SenanBridge {
-
+@JavascriptInterface
+fun chooseModel() {
+    this@MainActivity.runOnUiThread {
+        openModelPicker()
+    }
+}
         @JavascriptInterface
         fun getInstalledApps(): String {
             val apps = JSONArray()
