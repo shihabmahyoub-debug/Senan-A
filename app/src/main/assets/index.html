@@ -298,6 +298,8 @@ function showPage(id){
   document.querySelectorAll(".bottom-nav button").forEach(b =>
     b.classList.toggle("active", b.dataset.page === id)
   );
+}
+
 function chooseModel() {
   const status = document.getElementById("modelStatus");
 
