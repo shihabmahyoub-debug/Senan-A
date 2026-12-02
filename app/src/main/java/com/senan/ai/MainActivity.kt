@@ -91,22 +91,22 @@ if (!modelFile.exists() || modelFile.length() == 0L) {
 }
 
                     this@MainActivity.runOnUiThread {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "MODEL IMPORTED: ${modelFile.length()} bytes"
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+    Toast.makeText(
+        this@MainActivity,
+        "MODEL IMPORTED: ${modelFile.length()} bytes",
+        Toast.LENGTH_LONG
+    ).show()
+}
 
-                } catch (e: Exception) {
-                    this@MainActivity.runOnUiThread {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "فشل الاستيراد: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
+} catch (e: Exception) {
+    this@MainActivity.runOnUiThread {
+        Toast.makeText(
+            this@MainActivity,
+            "فشل الاستيراد: ${e.message}",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+}
             }.start()
         }
     }
