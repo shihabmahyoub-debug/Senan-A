@@ -13,7 +13,6 @@ import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import android.widget.Toast
 import java.io.FileOutputStream
 
 class MainActivity : Activity() {
