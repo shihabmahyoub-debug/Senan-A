@@ -92,7 +92,7 @@ if (!modelFile.exists() || modelFile.length() == 0L) {
                     this@MainActivity.runOnUiThread {
                         Toast.makeText(
                             this@MainActivity,
-                            "تم استيراد النموذج بنجاح",
+                            "MODEL IMPORTED: ${modelFile.length()} bytes"
                             Toast.LENGTH_LONG
                         ).show()
                     }
