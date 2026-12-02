@@ -83,6 +83,11 @@ class MainActivity : Activity() {
     FileOutputStream(modelFile).use { output ->
         input.copyTo(output)
     }
+
+    android.util.Log.d(
+        "SENAN_MODEL",
+        "تم نسخ الملف: ${modelFile.length()} bytes"
+    )
 }
 
 if (!modelFile.exists() || modelFile.length() == 0L) {
