@@ -298,6 +298,13 @@ function showPage(id){
   document.querySelectorAll(".bottom-nav button").forEach(b =>
     b.classList.toggle("active", b.dataset.page === id)
   );
+render();
+
+  if (id === "apps" || id === "tasks") {
+    refreshInstalledApps();
+  }
+
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function chooseModel() {
@@ -311,14 +318,6 @@ function chooseModel() {
 
   status.textContent = "اختر ملف النموذج من هاتفك...";
   window.SenanAndroid.chooseModel();
-}
-  render();
-
-  if (id === "apps" || id === "tasks") {
-    refreshInstalledApps();
-  }
-
-  window.scrollTo({top:0,behavior:"smooth"});
 }
 function addLog(message){
   logs.unshift(new Date().toLocaleTimeString("ar") + " — " + message);
