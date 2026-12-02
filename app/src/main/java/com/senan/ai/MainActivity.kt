@@ -71,17 +71,23 @@ class MainActivity : Activity() {
                     }
 
                     val modelFile = File(directory, "model.pte")
-
+                     if (modelFile.exists()) {
+                            modelFile.delete()
+                           }
                     val inputStream =
                         this@MainActivity.contentResolver
                             .openInputStream(uri)
                             ?: throw Exception("تعذر قراءة الملف")
 
                     inputStream.use { input ->
-                        FileOutputStream(modelFile).use { output ->
-                            input.copyTo(output)
-                        }
-                    }
+    FileOutputStream(modelFile).use { output ->
+        input.copyTo(output)
+    }
+}
+
+if (!modelFile.exists() || modelFile.length() == 0L) {
+    throw Exception("ملف النموذج فارغ أو لم يُنسخ")
+}
 
                     this@MainActivity.runOnUiThread {
                         Toast.makeText(
