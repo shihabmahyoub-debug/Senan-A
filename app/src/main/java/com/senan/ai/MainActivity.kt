@@ -106,12 +106,18 @@ class MainActivity : Activity() {
 
     inner class SenanBridge {
 
-        @JavascriptInterface
-        fun chooseModel() {
-            this@MainActivity.runOnUiThread {
-                openModelPicker()
-            }
-        }
+@JavascriptInterface
+fun chooseModel() {
+    this@MainActivity.runOnUiThread {
+        Toast.makeText(
+            this@MainActivity,
+            "وصل طلب استيراد النموذج",
+            Toast.LENGTH_LONG
+        ).show()
+
+        openModelPicker()
+    }
+}
 
         @JavascriptInterface
         fun getInstalledApps(): String {
