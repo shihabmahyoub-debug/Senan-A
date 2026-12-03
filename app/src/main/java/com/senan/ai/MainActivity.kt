@@ -20,7 +20,9 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
 
     private val MODEL_PICKER_REQUEST = 1001
-
+    private val TOKENIZER_PICKER_REQUEST = 1002
+private val TOKENIZER_CONFIG_PICKER_REQUEST = 1003
+private val MODEL_CONFIG_PICKER_REQUEST = 1004
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
