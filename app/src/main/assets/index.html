@@ -245,7 +245,7 @@ button{cursor:pointer}
     لم يتم استيراد النموذج بعد.
   </p>
 </div>
-      </div>
+      </div> 
 
 <div class="panel">
   <h3>🧠 نموذج الذكاء البصري</h3>
@@ -256,6 +256,12 @@ button{cursor:pointer}
     📁 استيراد ملف النموذج
   </button>
   <p class="muted" id="modelStatus">لم يتم استيراد النموذج بعد.</p>
+<button class="primary" onclick="inspectSenanModel()">
+  🔍 فحص عمليات النموذج
+</button>
+
+<pre id="modelMethodsResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;"></pre>
 </div>
     </section>
   </main>
@@ -521,6 +527,29 @@ function render(){
     ?"تم العثور على جسر Android الخاص بـ SENAN.":"جسر Android غير متاح في هذه المعاينة.";
 }
 render();
+  function inspectSenanModel() {
+  const output = document.getElementById("modelMethodsResult");
+
+  if (!output) return;
+
+  output.textContent = "جارٍ فحص عمليات النموذج...";
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.inspectModelMethods !== "function") {
+    output.textContent = "الاتصال مع Android أو دالة الفحص غير متاح.";
+    return;
+  }
+
+  try {
+    const result = window.SenanAndroid.inspectModelMethods();
+    const data = JSON.parse(result);
+
+    output.textContent = JSON.stringify(data, null, 2);
+
+  } catch (error) {
+    output.textContent = "حدث خطأ أثناء الفحص:\n" + error.message;
+  }
+}
 </script>
 </body>
 </html>
