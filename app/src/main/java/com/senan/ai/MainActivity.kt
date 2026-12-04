@@ -131,7 +131,44 @@ fun chooseModel() {
         openModelPicker()
     }
 }
+     @JavascriptInterface
+fun inspectModelMethods(): String {
+    val modelFile = File(filesDir, "models/model.pte")
 
+    if (!modelFile.exists()) {
+        return """{"error":"ملف النموذج غير موجود"}"""
+    }
+
+    var module: Module? = null
+
+    return try {
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        val methods = JSONArray()
+
+        for (name in module.getMethods()) {
+            methods.put(name)
+        }
+
+        JSONObject().apply {
+            put("success", true)
+            put("methods", methods)
+        }.toString()
+
+    } catch (e: Exception) {
+        JSONObject().apply {
+            put("success", false)
+            put("error", e.message ?: "خطأ غير معروف")
+        }.toString()
+
+    } finally {
+        module?.close()
+    }
+}
         @JavascriptInterface
         fun getInstalledApps(): String {
             val apps = JSONArray()
