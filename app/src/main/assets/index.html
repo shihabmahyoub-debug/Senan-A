@@ -224,46 +224,43 @@ button{cursor:pointer}
       <div class="panel"><h3>التقدم</h3><div class="progress"><i id="progressBar"></i></div><p class="muted" id="lastActivity">لا توجد عمليات بعد.</p></div>
       <div class="panel"><h3>سجل العمليات</h3><div id="logList"></div><button class="soft-btn danger" onclick="clearLogs()">مسح السجل</button></div>
     </section>
+<section id="settings" class="page">
+  <h2 class="section-title">⚙ الإعدادات</h2>
 
-    <section id="settings" class="page">
-      <h2 class="section-title">⚙ الإعدادات</h2>
-      <div class="panel"><h3>SENAN AI</h3><p class="muted">واجهة تجريبية محلية — الإصدار 1.1</p><p class="muted">لا توجد في هذه النسخة خدمة تنفيذ تلقائي أو جدولة تعمل بالخلفية.</p></div>
-      <div class="panel">
-  <h3>حالة الربط مع Android</h3>
-  <p class="muted" id="bridgeStatus">جارٍ التحقق من الربط…</p>
-<div class="panel">
-  <h3>🧠 نموذج الذكاء البصري</h3>
-  <p class="muted">
-    استيراد نموذج LFM 2.5 للتحليل البصري محلياً.
-  </p>
+  <div class="panel">
+    <h3>SENAN AI</h3>
+    <p class="muted">واجهة تجريبية محلية — الإصدار 1.1</p>
+    <p class="muted">لا توجد في هذه النسخة خدمة تنفيذ تلقائي أو جدولة تعمل بالخلفية.</p>
+  </div>
 
-  <button class="primary" onclick="chooseModel()">
-    📁 استيراد ملف النموذج
-  </button>
+  <div class="panel">
+    <h3>حالة الربط مع Android</h3>
+    <p class="muted" id="bridgeStatus">جارٍ التحقق من الربط…</p>
+  </div>
 
-  <p class="muted" id="modelStatus">
-    لم يتم استيراد النموذج بعد.
-  </p>
-</div>
-      </div> 
+  <div class="panel">
+    <h3>🧠 نموذج الذكاء البصري</h3>
+    <p class="muted">
+      استيراد نموذج LFM 2.5 للتحليل البصري محلياً.
+    </p>
 
-<div class="panel">
-  <h3>🧠 نموذج الذكاء البصري</h3>
-  <p class="muted">
-    استيراد نموذج LFM 2.5 لتجهيز التحليل البصري محلياً.
-  </p>
-  <button class="primary" onclick="chooseModel()">
-    📁 استيراد ملف النموذج
-  </button>
-  <p class="muted" id="modelStatus">لم يتم استيراد النموذج بعد.</p>
-<button class="primary" onclick="inspectSenanModel()">
-  🔍 فحص عمليات النموذج
-</button>
+    <button class="primary" onclick="chooseModel()">
+      📁 استيراد ملف النموذج
+    </button>
 
-<pre id="modelMethodsResult"
-style="white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;"></pre>
-</div>
-    </section>
+    <p class="muted" id="modelStatus">
+      لم يتم استيراد النموذج بعد.
+    </p>
+
+    <button class="primary" onclick="inspectSenanModel()">
+      🔍 فحص عمليات النموذج
+    </button>
+
+    <pre id="modelMethodsResult"
+    style="white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;"></pre>
+  </div>
+</section>
+
   </main>
 </div>
 
