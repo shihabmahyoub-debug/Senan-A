@@ -262,7 +262,13 @@ button{cursor:pointer}
       🔍 فحص عمليات النموذج
     </button>
 
+    
     <pre id="modelMethodsResult"
+    style="white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;"></pre>
+    <button class="primary" onclick="inspectSenanTokenizer()">
+      🔍 فحص رموز النموذج
+    </button>
+    <pre id="tokenizerResult"
     style="white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;"></pre>
   </div>
 </section>
@@ -340,6 +346,30 @@ function chooseModel() {
   status.textContent = "جارٍ فتح معرض الصور...";
   window.SenanAndroid.chooseImage();
 }
+  
+function inspectSenanTokenizer() {
+  const output = document.getElementById("tokenizerResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.inspectTokenizerTokens !== "function") {
+    output.textContent = "ميزة فحص الرموز غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ فحص ملف الرموز...";
+
+  try {
+    const result = JSON.parse(
+      window.SenanAndroid.inspectTokenizerTokens()
+    );
+
+    output.textContent = result.success
+      ? JSON.stringify(result, null, 2)
+      : "فشل الفحص: " + result.error;
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
   window.onSenanImageSelected = function(result) {
   const status = document.getElementById("imageStatus");
 
@@ -394,7 +424,6 @@ function scanCurrentScreen(){
     "نوع الأمر: " + action +
     " | العنصر المستهدف: " + value;
 }
-
 function approvePendingAction(){
   const status = document.getElementById("pendingActionStatus");
 
