@@ -15,14 +15,33 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import org.pytorch.executorch.Module
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.MediaStore
+import android.util.Base64
+import org.pytorch.executorch.Tensor
+import org.pytorch.executorch.EValue
+
 class MainActivity : Activity() {
-
     private lateinit var webView: WebView
-
+   private val IMAGE_PICK_CODE = 2001
     private val MODEL_PICKER_REQUEST = 1001
     private val TOKENIZER_PICKER_REQUEST = 1002
 private val TOKENIZER_CONFIG_PICKER_REQUEST = 1003
 private val MODEL_CONFIG_PICKER_REQUEST = 1004
+    fun openImagePicker() {
+    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+        type = "image/*"
+        addCategory(Intent.CATEGORY_OPENABLE)
+    }
+
+    startActivityForResult(
+        Intent.createChooser(intent, "اختر صورة لتحليلها"),
+        IMAGE_PICK_CODE
+    )
+}
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -55,7 +74,31 @@ private val MODEL_CONFIG_PICKER_REQUEST = 1004
         data: Intent?
     ) {
         super.onActivityResult(requestCode, resultCode, data)
+       if (requestCode == IMAGE_PICK_CODE &&
+    resultCode == Activity.RESULT_OK
+) {
+    val imageUri = data?.data
 
+    if (imageUri != null) {
+        val bitmap = contentResolver.openInputStream(imageUri)?.use {
+    BitmapFactory.decodeStream(it)
+}
+
+if (bitmap != null) {
+    Toast.makeText(
+        this,
+        "تمت قراءة الصورة: ${bitmap.width} × ${bitmap.height}",
+        Toast.LENGTH_LONG
+    ).show()
+} else {
+    Toast.makeText(
+        this,
+        "تعذرت قراءة الصورة",
+        Toast.LENGTH_LONG
+    ).show()
+}
+    }
+}
         if (requestCode == MODEL_PICKER_REQUEST &&
             resultCode == Activity.RESULT_OK
         ) {
@@ -116,9 +159,14 @@ if (!modelFile.exists() || modelFile.length() == 0L) {
             }.start()
         }
     }
-
+    
     inner class SenanBridge {
-
+        @JavascriptInterface
+fun chooseImage() {
+    this@MainActivity.runOnUiThread {
+        openImagePicker()
+    }
+}
 @JavascriptInterface
 fun chooseModel() {
     this@MainActivity.runOnUiThread {
