@@ -247,7 +247,13 @@ button{cursor:pointer}
     <button class="primary" onclick="chooseModel()">
       📁 استيراد ملف النموذج
     </button>
+    <button class="primary" onclick="chooseSenanImage()">
+  🖼️ اختر صورة لتحليلها
+</button>
 
+<p class="muted" id="imageStatus">
+  لم يتم اختيار صورة بعد.
+</p>
     <p class="muted" id="modelStatus">
       لم يتم استيراد النموذج بعد.
     </p>
@@ -322,6 +328,35 @@ function chooseModel() {
   status.textContent = "اختر ملف النموذج من هاتفك...";
   window.SenanAndroid.chooseModel();
 }
+  function chooseSenanImage() {
+  const status = document.getElementById("imageStatus");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.chooseImage !== "function") {
+    status.textContent = "ميزة اختيار الصورة غير متاحة.";
+    return;
+  }
+
+  status.textContent = "جارٍ فتح معرض الصور...";
+  window.SenanAndroid.chooseImage();
+}
+  window.onSenanImageSelected = function(result) {
+  const status = document.getElementById("imageStatus");
+
+  try {
+    const data = JSON.parse(result);
+
+    if (data.success) {
+      status.textContent =
+        "تمت قراءة الصورة بنجاح: " +
+        data.width + " × " + data.height;
+    } else {
+      status.textContent = "تعذر قراءة الصورة.";
+    }
+  } catch (error) {
+    status.textContent = "خطأ في استقبال بيانات الصورة.";
+  }
+};
 function addLog(message){
   logs.unshift(new Date().toLocaleTimeString("ar") + " — " + message);
   logs = logs.slice(0,100); save(); render();
