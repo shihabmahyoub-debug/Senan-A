@@ -334,5 +334,60 @@ fun inspectModelMethods(): String {
                 ).show()
             }
         }
+  
+@JavascriptInterface
+fun inspectTokenizerTokens(): String {
+    return try {
+        val root = JSONObject(
+            this@MainActivity.assets.open("tokenizer.json")
+                .bufferedReader()
+                .use { it.readText() }
+        )
+
+        val names = listOf(
+            "<|startoftext|>",
+            "<|im_start|>",
+            "<|im_end|>",
+            "<image>",
+            "<|image_start|>",
+            "<|image_end|>",
+            "<|img_thumbnail|>"
+        )
+
+        val result = JSONObject()
+        val added = root.optJSONArray("added_tokens")
+        val vocab = root.optJSONObject("model")
+            ?.optJSONObject("vocab")
+
+        for (name in names) {
+            var id = -1
+
+            if (added != null) {
+                for (i in 0 until added.length()) {
+                    val item = added.optJSONObject(i) ?: continue
+                    if (item.optString("content") == name) {
+                        id = item.optInt("id", -1)
+                        break
+                    }
+                }
+            }
+
+            if (id == -1 && vocab != null) {
+                id = vocab.optInt(name, -1)
+            }
+
+            result.put(name, id)
+        }
+
+        result.put("success", true)
+        result.toString()
+    } catch (e: Exception) {
+        JSONObject().apply {
+            put("success", false)
+            put("error", e.message ?: "خطأ غير معروف")
+        }.toString()
+    }
+}
+
     }
 }
