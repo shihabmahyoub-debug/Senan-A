@@ -205,6 +205,7 @@ fun inspectModelMethods(): String {
         JSONObject().apply {
             put("success", true)
             put("methods", methods)
+       put("schema", module.execute("get_model_schema")[0].toStr())
         }.toString()
 
     } catch (e: Exception) {
