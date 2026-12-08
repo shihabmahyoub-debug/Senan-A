@@ -22,7 +22,7 @@ import android.provider.MediaStore
 import android.util.Base64
 import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
-
+import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 class MainActivity : Activity() {
     private lateinit var webView: WebView
    private val IMAGE_PICK_CODE = 2001
@@ -337,6 +337,8 @@ fun inspectModelMethods(): String {
   
 @JavascriptInterface
 fun inspectTokenizerTokens(): String {
+    var tokenizer: HuggingFaceTokenizer? = null
+
     return try {
         val root = JSONObject(
             this@MainActivity.assets.open("tokenizer.json")
@@ -379,15 +381,44 @@ fun inspectTokenizerTokens(): String {
             result.put(name, id)
         }
 
+        // تحميل محرك الترميز من الملف المحلي
+        tokenizer = HuggingFaceTokenizer.newInstance(
+            this@MainActivity.assets.open("tokenizer.json"),
+            java.util.Collections.emptyMap<String, String>()
+        )
+
+        // اختبار تحويل سؤال عربي إلى أرقام
+        val sample = "صف لي محتويات هذه الصورة باللغة العربية."
+        val encoding = tokenizer.encode(sample, false, false)
+
+        val ids = JSONArray()
+        for (id in encoding.getIds()) {
+            ids.put(id)
+        }
+
+        val tokens = JSONArray()
+        for (token in encoding.getTokens()) {
+            tokens.put(token)
+        }
+
+        result.put("arabic_test", JSONObject().apply {
+            put("text", sample)
+            put("ids", ids)
+            put("tokens", tokens)
+            put("token_count", ids.length())
+        })
+
         result.put("success", true)
         result.toString()
+
     } catch (e: Exception) {
         JSONObject().apply {
             put("success", false)
-            put("error", e.message ?: "خطأ غير معروف")
+            put("error", e.toString())
         }.toString()
+    } finally {
+        tokenizer?.close()
     }
 }
-
     }
 }
