@@ -256,7 +256,13 @@ button{cursor:pointer}
 
 <pre id="visionTensorResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
-<p class="muted" id="imageStatus">
+<button class="primary" onclick="runVisionEncoderTest()">
+  🧠 اختبار الرؤية الفعلية
+</button>
+
+<pre id="visionEncoderResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+  <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
 </p>
     <p class="muted" id="modelStatus">
@@ -365,6 +371,24 @@ function testVisionTensor() {
   try {
     output.textContent =
       window.SenanAndroid.testVisionTensorFromApp();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
+function runVisionEncoderTest() {
+  const output = document.getElementById("visionEncoderResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.runVisionEncoderTest !== "function") {
+    output.textContent = "ميزة اختبار الرؤية غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ تشغيل Vision Encoder...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.runVisionEncoderTest();
   } catch (error) {
     output.textContent = "حدث خطأ: " + error.message;
   }
