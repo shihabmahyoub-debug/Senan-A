@@ -203,6 +203,43 @@ private fun testVisionTensor(): String {
     }
 }
 
+private fun testVisionEncoder(): String {
+    var module: Module? = null
+
+    return try {
+        val bitmap = selectedImageBitmap
+            ?: return "يرجى اختيار صورة أولاً"
+
+        val modelFile = File(filesDir, "models/model.pte")
+
+        if (!modelFile.exists()) {
+            return "ملف النموذج غير موجود"
+        }
+
+        val tensor = bitmapToVisionTensor(bitmap)
+
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        val output = module.execute(
+            "vision_encoder",
+            EValue.from(tensor)
+        )[0].toTensor()
+
+        "نجح تشغيل Vision Encoder\n" +
+        "Output Shape: ${output.shape().contentToString()}"
+
+    } catch (e: Exception) {
+        "فشل Vision Encoder: ${e.message}"
+    } finally {
+        module?.close()
+    }
+}
+
+
     inner class SenanBridge {
         @JavascriptInterface
 fun chooseImage() {
@@ -225,6 +262,10 @@ fun chooseModel() {
   @JavascriptInterface
 fun testVisionTensorFromApp(): String {
     return this@MainActivity.testVisionTensor()
+}
+   @JavascriptInterface
+fun runVisionEncoderTest(): String {
+    return this@MainActivity.testVisionEncoder()
 }
         @JavascriptInterface
 fun inspectModelMethods(): String {
