@@ -368,8 +368,13 @@ private fun inspectCacheSettings(): String {
             0
         )
 
-        val kv = module.execute("use_kv_cache")[0].toBool()
-val sdpa = module.execute("use_sdpa_with_kv_cache")[0].toBool()
+        val kvCache = module.execute(
+            "use_kv_cache"
+        )[0].toBool()
+
+        val sdpaCache = module.execute(
+            "use_sdpa_with_kv_cache"
+        )[0].toBool()
 
         "إعدادات النموذج:\n" +
         "use_kv_cache: $kvCache\n" +
