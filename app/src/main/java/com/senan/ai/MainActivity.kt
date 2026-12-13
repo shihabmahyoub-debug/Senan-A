@@ -290,6 +290,69 @@ private fun testTokenEmbedding(): String {
     }
 }
 
+private fun testTextDecoder(): String {
+    var module: Module? = null
+    var tokenizer: HuggingFaceTokenizer? = null
+
+    return try {
+        val modelFile = File(filesDir, "models/model.pte")
+        if (!modelFile.exists()) {
+            return "ملف النموذج غير موجود"
+        }
+
+        tokenizer = HuggingFaceTokenizer.newInstance(
+            assets.open("tokenizer.json"),
+            java.util.Collections.emptyMap<String, String>()
+        )
+
+        val encoding = tokenizer.encode(
+            "صف لي محتويات هذه الصورة باللغة العربية.",
+            false,
+            false
+        )
+
+        val ids = encoding.getIds()
+
+        val idsTensor = Tensor.fromBlob(
+            ids,
+            longArrayOf(1, ids.size.toLong())
+        )
+
+        val positions = LongArray(ids.size) { it.toLong() }
+
+        val positionsTensor = Tensor.fromBlob(
+            positions,
+            longArrayOf(positions.size.toLong())
+        )
+
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        val embeddings = module.execute(
+            "token_embedding",
+            EValue.from(idsTensor)
+        )[0].toTensor()
+
+        val logits = module.execute(
+            "text_decoder",
+            EValue.from(embeddings),
+            EValue.from(positionsTensor)
+        )[0].toTensor()
+
+        "نجح تشغيل Text Decoder\n" +
+        "Output Shape: ${logits.shape().contentToString()}"
+
+    } catch (e: Exception) {
+        "فشل Text Decoder: ${e.message}"
+    } finally {
+        module?.close()
+        tokenizer?.close()
+    }
+}
+
 
     inner class SenanBridge {
         @JavascriptInterface
@@ -313,6 +376,10 @@ fun chooseModel() {
 @JavascriptInterface
 fun runTokenEmbeddingTest(): String {
     return this@MainActivity.testTokenEmbedding()
+}
+@JavascriptInterface
+fun runTextDecoderTest(): String {
+    return this@MainActivity.testTextDecoder()
 }
 
   @JavascriptInterface
