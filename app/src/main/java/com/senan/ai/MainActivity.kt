@@ -24,6 +24,7 @@ import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 class MainActivity : Activity() {
+    private var selectedImageBitmap: Bitmap? = null
     private lateinit var webView: WebView
    private val IMAGE_PICK_CODE = 2001
     private val MODEL_PICKER_REQUEST = 1001
@@ -85,6 +86,7 @@ private val MODEL_CONFIG_PICKER_REQUEST = 1004
 }
 
 if (bitmap != null) {
+   selectedImageBitmap = bitmap
     Toast.makeText(
         this,
         "تمت قراءة الصورة: ${bitmap.width} × ${bitmap.height}",
@@ -160,6 +162,47 @@ if (!modelFile.exists() || modelFile.length() == 0L) {
         }
     }
     
+private fun bitmapToVisionTensor(bitmap: Bitmap): Tensor {
+    val resized = Bitmap.createScaledBitmap(
+        bitmap, 512, 512, true
+    )
+
+    val pixels = IntArray(512 * 512)
+    resized.getPixels(pixels, 0, 512, 0, 0, 512, 512)
+
+    val input = FloatArray(3 * 512 * 512)
+
+    for (i in pixels.indices) {
+        val pixel = pixels[i]
+
+        val r = ((pixel shr 16) and 0xFF) / 255.0f
+        val g = ((pixel shr 8) and 0xFF) / 255.0f
+        val b = (pixel and 0xFF) / 255.0f
+
+        input[i] = (r - 0.5f) / 0.5f
+        input[512 * 512 + i] = (g - 0.5f) / 0.5f
+        input[2 * 512 * 512 + i] = (b - 0.5f) / 0.5f
+    }
+
+    return Tensor.fromBlob(
+        input,
+        longArrayOf(1, 3, 512, 512)
+    )
+}
+private fun testVisionTensor(): String {
+    return try {
+        val bitmap = selectedImageBitmap
+            ?: return "يرجى اختيار صورة أولاً"
+
+        val tensor = bitmapToVisionTensor(bitmap)
+
+        "نجح إنشاء Tensor\n" +
+        "Shape: ${tensor.shape().contentToString()}"
+    } catch (e: Exception) {
+        "فشل إنشاء Tensor: ${e.message}"
+    }
+}
+
     inner class SenanBridge {
         @JavascriptInterface
 fun chooseImage() {
@@ -179,7 +222,11 @@ fun chooseModel() {
         openModelPicker()
     }
 }
-     @JavascriptInterface
+  @JavascriptInterface
+fun testVisionTensorFromApp(): String {
+    return this@MainActivity.testVisionTensor()
+}
+        @JavascriptInterface
 fun inspectModelMethods(): String {
     val modelFile = File(filesDir, "models/model.pte")
 
