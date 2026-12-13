@@ -273,7 +273,13 @@ style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
 </button>
 <pre id="textDecoderResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
-  
+
+    <button class="primary" onclick="inspectCacheSettings()">
+  🔍 فحص ذاكرة KV Cache
+</button>
+<pre id="cacheSettingsResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+    
     <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
 </p>
@@ -441,6 +447,25 @@ function runTextDecoderTest() {
     output.textContent = "حدث خطأ: " + error.message;
   }
 }
+  
+ function inspectCacheSettings() {
+  const output = document.getElementById("cacheSettingsResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.inspectCacheSettingsFromApp !== "function") {
+    output.textContent = "ميزة فحص KV Cache غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ فحص إعدادات الذاكرة...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.inspectCacheSettingsFromApp();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+} 
   
 function inspectSenanTokenizer() {
   const output = document.getElementById("tokenizerResult");
