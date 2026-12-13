@@ -279,6 +279,12 @@ style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
 </button>
 <pre id="cacheSettingsResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+
+<button class="primary" onclick="inspectEosResult()">
+  🔬 فحص رمز نهاية الإجابة
+</button>
+<pre id="eosResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
     
     <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
@@ -466,6 +472,25 @@ function runTextDecoderTest() {
     output.textContent = "حدث خطأ: " + error.message;
   }
 } 
+
+  function inspectEosResult() {
+  const output = document.getElementById("eosResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.inspectEosResultFromApp !== "function") {
+    output.textContent = "ميزة فحص النموذج غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ فحص بيانات النموذج...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.inspectEosResultFromApp();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
   
 function inspectSenanTokenizer() {
   const output = document.getElementById("tokenizerResult");
