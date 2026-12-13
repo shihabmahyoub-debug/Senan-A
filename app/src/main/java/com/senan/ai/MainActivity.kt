@@ -352,7 +352,40 @@ private fun testTextDecoder(): String {
         tokenizer?.close()
     }
 }
+private fun inspectCacheSettings(): String {
+    var module: Module? = null
 
+    return try {
+        val modelFile = File(filesDir, "models/model.pte")
+
+        if (!modelFile.exists()) {
+            return "ملف النموذج غير موجود"
+        }
+
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        val kvCache = module.execute(
+            "use_kv_cache"
+        )[0].toStr()
+
+        val sdpaCache = module.execute(
+            "use_sdpa_with_kv_cache"
+        )[0].toStr()
+
+        "إعدادات النموذج:\n" +
+        "use_kv_cache: $kvCache\n" +
+        "use_sdpa_with_kv_cache: $sdpaCache"
+
+    } catch (e: Exception) {
+        "فشل فحص الإعدادات: ${e.message}"
+    } finally {
+        module?.close()
+    }
+}
 
     inner class SenanBridge {
         @JavascriptInterface
@@ -377,9 +410,15 @@ fun chooseModel() {
 fun runTokenEmbeddingTest(): String {
     return this@MainActivity.testTokenEmbedding()
 }
+
 @JavascriptInterface
 fun runTextDecoderTest(): String {
     return this@MainActivity.testTextDecoder()
+}
+
+@JavascriptInterface
+fun inspectCacheSettingsFromApp(): String {
+    return this@MainActivity.inspectCacheSettings()
 }
 
   @JavascriptInterface
