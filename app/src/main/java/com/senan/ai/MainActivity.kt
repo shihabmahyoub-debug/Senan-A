@@ -239,6 +239,57 @@ private fun testVisionEncoder(): String {
     }
 }
 
+private fun testTokenEmbedding(): String {
+    var module: Module? = null
+    var tokenizer: HuggingFaceTokenizer? = null
+
+    return try {
+        val modelFile = File(filesDir, "models/model.pte")
+
+        if (!modelFile.exists()) {
+            return "ملف النموذج غير موجود"
+        }
+
+        tokenizer = HuggingFaceTokenizer.newInstance(
+            assets.open("tokenizer.json"),
+            java.util.Collections.emptyMap<String, String>()
+        )
+
+        val encoding = tokenizer.encode(
+            "صف لي محتويات هذه الصورة باللغة العربية.",
+            false,
+            false
+        )
+
+        val ids = encoding.getIds()
+
+        val idsTensor = Tensor.fromBlob(
+            ids,
+            longArrayOf(1, ids.size.toLong())
+        )
+
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        val output = module.execute(
+            "token_embedding",
+            EValue.from(idsTensor)
+        )[0].toTensor()
+
+        "نجح Token Embedding\n" +
+        "Output Shape: ${output.shape().contentToString()}"
+
+    } catch (e: Exception) {
+        "فشل Token Embedding: ${e.message}"
+    } finally {
+        module?.close()
+        tokenizer?.close()
+    }
+}
+
 
     inner class SenanBridge {
         @JavascriptInterface
@@ -259,6 +310,11 @@ fun chooseModel() {
         openModelPicker()
     }
 }
+@JavascriptInterface
+fun runTokenEmbeddingTest(): String {
+    return this@MainActivity.testTokenEmbedding()
+}
+
   @JavascriptInterface
 fun testVisionTensorFromApp(): String {
     return this@MainActivity.testVisionTensor()
