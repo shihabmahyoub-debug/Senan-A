@@ -259,10 +259,16 @@ style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
 <button class="primary" onclick="runVisionEncoderTest()">
   🧠 اختبار الرؤية الفعلية
 </button>
-
 <pre id="visionEncoderResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
-  <p class="muted" id="imageStatus">
+
+    <button class="primary" onclick="runTokenEmbeddingTest()">
+  🔤 اختبار ترميز السؤال
+</button>
+<pre id="tokenEmbeddingResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+  
+    <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
 </p>
     <p class="muted" id="modelStatus">
@@ -389,6 +395,24 @@ function runVisionEncoderTest() {
   try {
     output.textContent =
       window.SenanAndroid.runVisionEncoderTest();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
+function runTokenEmbeddingTest() {
+  const output = document.getElementById("tokenEmbeddingResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.runTokenEmbeddingTest !== "function") {
+    output.textContent = "ميزة اختبار ترميز السؤال غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ اختبار Token Embedding...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.runTokenEmbeddingTest();
   } catch (error) {
     output.textContent = "حدث خطأ: " + error.message;
   }
