@@ -267,6 +267,12 @@ style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
 </button>
 <pre id="tokenEmbeddingResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+
+    <button class="primary" onclick="runTextDecoderTest()">
+  ✍️ اختبار توليد النص
+</button>
+<pre id="textDecoderResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
   
     <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
@@ -413,6 +419,24 @@ function runTokenEmbeddingTest() {
   try {
     output.textContent =
       window.SenanAndroid.runTokenEmbeddingTest();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
+function runTextDecoderTest() {
+  const output = document.getElementById("textDecoderResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.runTextDecoderTest !== "function") {
+    output.textContent = "ميزة اختبار Text Decoder غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ اختبار Text Decoder...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.runTextDecoderTest();
   } catch (error) {
     output.textContent = "حدث خطأ: " + error.message;
   }
