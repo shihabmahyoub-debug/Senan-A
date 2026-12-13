@@ -387,6 +387,74 @@ private fun inspectCacheSettings(): String {
     }
 }
 
+
+private fun inspectEosResult(): String {
+    var module: Module? = null
+
+    return try {
+        val modelFile = File(filesDir, "models/model.pte")
+
+        if (!modelFile.exists()) {
+            return "ملف النموذج غير موجود"
+        }
+
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        val names = listOf(
+            "get_eos_ids",
+            "get_max_seq_len",
+            "get_max_context_len",
+            "get_vocab_size",
+            "enable_dynamic_shape",
+            "use_kv_cache",
+            "use_sdpa_with_kv_cache"
+        )
+
+        val report = StringBuilder()
+        report.append("تقرير فحص النموذج\n\n")
+
+        for (name in names) {
+            try {
+                val result = module.execute(name)[0]
+
+                val converters = result.javaClass.methods
+                    .filter {
+                        it.parameterCount == 0 &&
+                        it.name.startsWith("to")
+                    }
+                    .map { it.name }
+                    .distinct()
+                    .sorted()
+
+                report.append("$name\n")
+                report.append("نوع النتيجة: ")
+                    .append(result.javaClass.name)
+                    .append("\n")
+
+                report.append("طرق القراءة: ")
+                    .append(converters.joinToString(", "))
+                    .append("\n\n")
+
+            } catch (e: Exception) {
+                report.append("$name: ${e.message}\n\n")
+            }
+        }
+
+        report.toString()
+
+    } catch (e: Exception) {
+        "فشل الفحص: ${e.message}"
+    } finally {
+        module?.close()
+    }
+}
+
+
+
     inner class SenanBridge {
         @JavascriptInterface
 fun chooseImage() {
@@ -429,6 +497,12 @@ fun testVisionTensorFromApp(): String {
 fun runVisionEncoderTest(): String {
     return this@MainActivity.testVisionEncoder()
 }
+
+@JavascriptInterface
+fun inspectEosResultFromApp(): String {
+    return this@MainActivity.inspectEosResult()
+}
+    
         @JavascriptInterface
 fun inspectModelMethods(): String {
     val modelFile = File(filesDir, "models/model.pte")
