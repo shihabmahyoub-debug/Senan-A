@@ -239,6 +239,139 @@ private fun testVisionEncoder(): String {
     }
 }
 
+private fun testMultimodalMerge(): String {
+    var module: Module? = null
+
+    return try {
+        val bitmap = selectedImageBitmap
+            ?: return "يرجى اختيار صورة أولاً"
+
+        val modelFile = File(filesDir, "models/model.pte")
+
+        if (!modelFile.exists()) {
+            return "ملف النموذج غير موجود"
+        }
+
+        module = Module.load(
+            modelFile.absolutePath,
+            Module.LOAD_MODE_FILE,
+            0
+        )
+
+        // 1. استخراج خصائص الصورة
+        val imageTensor = bitmapToVisionTensor(bitmap)
+
+        val imageEmbeddings = module.execute(
+            "vision_encoder",
+            EValue.from(imageTensor)
+        )[0].toTensor()
+
+        // 2. تجهيز السؤال وقالب المحادثة
+        val tokenizer = HuggingFaceTokenizer.newInstance(
+            assets.open("tokenizer.json"),
+            java.util.Collections.emptyMap<String, String>()
+        )
+
+        try {
+            val prompt =
+                "<|startoftext|><|im_start|>user\n" +
+                "<image>صف لي محتويات هذه الصورة باللغة العربية." +
+                "<|im_end|>\n" +
+                "<|im_start|>assistant\n"
+
+            val encoding = tokenizer.encode(
+                prompt,
+                false,
+                false
+            )
+
+            val ids = encoding.getIds()
+            val imagePosition = ids.indexOf(396L)
+
+            if (imagePosition < 0) {
+                return "لم يتم العثور على رمز الصورة"
+            }
+
+            // 3. تحويل السؤال إلى تضمينات
+            val idsTensor = Tensor.fromBlob(
+                ids,
+                longArrayOf(1, ids.size.toLong())
+            )
+
+            val textEmbeddings = module.execute(
+                "token_embedding",
+                EValue.from(idsTensor)
+            )[0].toTensor().getDataAsFloatArray()
+
+            // 4. قراءة تضمينات الصورة
+            val imageData =
+                imageEmbeddings.getDataAsFloatArray()
+
+            val imageTokens = 256
+            val hiddenSize = 1024
+            val mergedLength = ids.size - 1 + imageTokens
+
+            // 5. دمج السؤال والصورة في تسلسل واحد
+            val merged = FloatArray(
+                mergedLength * hiddenSize
+            )
+
+            var destination = 0
+
+            for (i in ids.indices) {
+
+                if (i == imagePosition) {
+                    System.arraycopy(
+                        imageData,
+                        0,
+                        merged,
+                        destination * hiddenSize,
+                        imageTokens * hiddenSize
+                    )
+
+                    destination += imageTokens
+
+                } else {
+                    System.arraycopy(
+                        textEmbeddings,
+                        i * hiddenSize,
+                        merged,
+                        destination * hiddenSize,
+                        hiddenSize
+                    )
+
+                    destination++
+                }
+            }
+
+            val mergedTensor = Tensor.fromBlob(
+                merged,
+                longArrayOf(
+                    1,
+                    mergedLength.toLong(),
+                    hiddenSize.toLong()
+                )
+            )
+
+            "نجح دمج الصورة والسؤال\n" +
+            "عدد رموز السؤال: ${ids.size}\n" +
+            "موضع الصورة: $imagePosition\n" +
+            "عدد رموز الصورة: $imageTokens\n" +
+            "شكل Tensor النهائي: " +
+            mergedTensor.shape().contentToString()
+
+        } finally {
+            tokenizer.close()
+        }
+
+    } catch (e: Exception) {
+        "فشل دمج الصورة والسؤال: ${e.message}"
+    } finally {
+        module?.close()
+    }
+}
+
+
 private fun testTokenEmbedding(): String {
     var module: Module? = null
     var tokenizer: HuggingFaceTokenizer? = null
@@ -534,6 +667,11 @@ fun inspectEosResultFromApp(): String {
 @JavascriptInterface
 fun inspectVisionPromptFromApp(): String {
     return this@MainActivity.inspectVisionPrompt()
+}
+
+@JavascriptInterface
+fun runMultimodalMergeTest(): String {
+    return this@MainActivity.testMultimodalMerge()
 }
     
         @JavascriptInterface
