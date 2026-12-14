@@ -291,6 +291,12 @@ style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
 </button>
 <pre id="visionPromptResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+
+<button class="primary" onclick="runMultimodalMergeTest()">
+  🧠 اختبار دمج الصورة والسؤال
+</button>
+<pre id="multimodalMergeResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
     
     <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
@@ -512,6 +518,25 @@ function inspectVisionPrompt() {
   try {
     output.textContent =
       window.SenanAndroid.inspectVisionPromptFromApp();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
+
+function runMultimodalMergeTest() {
+  const output = document.getElementById("multimodalMergeResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.runMultimodalMergeTest !== "function") {
+    output.textContent = "ميزة دمج الصورة والسؤال غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ دمج الصورة والسؤال...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.runMultimodalMergeTest();
   } catch (error) {
     output.textContent = "حدث خطأ: " + error.message;
   }
