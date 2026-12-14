@@ -23,7 +23,7 @@ import android.util.Base64
 import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
-import org.pytorch.executorch.Tensor_float32
+
 
 class MainActivity : Activity() {
     private var selectedImageBitmap: Bitmap? = null
@@ -300,10 +300,8 @@ private fun testMultimodalMerge(): String {
                 longArrayOf(1, ids.size.toLong())
             )
 
-            val textEmbeddings = module.execute(
-                "token_embedding",
-                EValue.from(idsTensor)
-            )[0].toTensor().getDataAsFloatArray()
+            val imageData =
+    imageEmbeddings.getDataAsFloatArray()
 
             // 4. قراءة تضمينات الصورة
             val imageData =
