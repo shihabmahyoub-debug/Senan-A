@@ -24,7 +24,6 @@ import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import org.pytorch.executorch.extension.llm.LlmModule
-import org.pytorch.executorch.Tensor_float32
 
 class MainActivity : Activity() {
     private var selectedImageBitmap: Bitmap? = null
@@ -306,11 +305,9 @@ private fun testMultimodalMerge(): String {
     EValue.from(idsTensor)
 )[0].toTensor()
             // 4. قراءة تضمينات الصورة
-            // 4. قراءة تضمينات الصورة والنص
-val imageData = imageEmbeddings.getDataAsFloatArray()
+val imageData = imageEmbeddings.dataAsFloatArray
 
-val textEmbeddings =
-    textEmbeddingTensor.getDataAsFloatArray()
+val textEmbeddings = textEmbeddingTensor.dataAsFloatArray
 
             val imageTokens = 256
             val hiddenSize = 1024
