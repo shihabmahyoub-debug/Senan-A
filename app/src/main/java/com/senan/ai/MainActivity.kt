@@ -443,6 +443,44 @@ private fun inspectEosResult(): String {
 }
 
 
+private fun inspectVisionPrompt(): String {
+    var tokenizer: HuggingFaceTokenizer? = null
+
+    return try {
+        tokenizer = HuggingFaceTokenizer.newInstance(
+            assets.open("tokenizer.json"),
+            java.util.Collections.emptyMap<String, String>()
+        )
+
+        val prompt =
+            "<|startoftext|><|im_start|>user\n" +
+            "<image>صف لي محتويات هذه الصورة بالتفصيل باللغة العربية." +
+            "<|im_end|>\n" +
+            "<|im_start|>assistant\n"
+
+        val encoding = tokenizer.encode(
+            prompt,
+            false,
+            false
+        )
+
+        val ids = encoding.getIds()
+        val imagePosition = ids.indexOf(396L)
+
+        "نجح تجهيز قالب السؤال\n" +
+        "عدد الرموز: ${ids.size}\n" +
+        "موضع رمز الصورة: $imagePosition\n" +
+        "معرّف رمز الصورة: 396\n" +
+        "معرّف بداية النص: 1\n" +
+        "الرموز:\n${ids.contentToString()}"
+
+    } catch (e: Exception) {
+        "فشل تجهيز السؤال: ${e.message}"
+    } finally {
+        tokenizer?.close()
+    }
+}
+
 
 
     inner class SenanBridge {
@@ -491,6 +529,11 @@ fun runVisionEncoderTest(): String {
 @JavascriptInterface
 fun inspectEosResultFromApp(): String {
     return this@MainActivity.inspectEosResult()
+}
+
+@JavascriptInterface
+fun inspectVisionPromptFromApp(): String {
+    return this@MainActivity.inspectVisionPrompt()
 }
     
         @JavascriptInterface
