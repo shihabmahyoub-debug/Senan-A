@@ -285,6 +285,12 @@ style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
 </button>
 <pre id="eosResult"
 style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
+
+<button class="primary" onclick="inspectVisionPrompt()">
+  🧩 فحص قالب الصورة والسؤال
+</button>
+<pre id="visionPromptResult"
+style="white-space:pre-wrap;direction:ltr;text-align:left;"></pre>
     
     <p class="muted" id="imageStatus">
   لم يتم اختيار صورة بعد.
@@ -487,6 +493,25 @@ function runTextDecoderTest() {
   try {
     output.textContent =
       window.SenanAndroid.inspectEosResultFromApp();
+  } catch (error) {
+    output.textContent = "حدث خطأ: " + error.message;
+  }
+}
+
+function inspectVisionPrompt() {
+  const output = document.getElementById("visionPromptResult");
+
+  if (!window.SenanAndroid ||
+      typeof window.SenanAndroid.inspectVisionPromptFromApp !== "function") {
+    output.textContent = "ميزة فحص قالب الصورة والسؤال غير متاحة.";
+    return;
+  }
+
+  output.textContent = "جارٍ فحص قالب الصورة والسؤال...";
+
+  try {
+    output.textContent =
+      window.SenanAndroid.inspectVisionPromptFromApp();
   } catch (error) {
     output.textContent = "حدث خطأ: " + error.message;
   }
