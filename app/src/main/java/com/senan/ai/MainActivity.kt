@@ -24,6 +24,7 @@ import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import org.pytorch.executorch.extension.llm.LlmModule
+import org.pytorch.executorch.Tensor_float32
 
 class MainActivity : Activity() {
     private var selectedImageBitmap: Bitmap? = null
