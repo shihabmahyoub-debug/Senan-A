@@ -27,9 +27,14 @@ import org.pytorch.executorch.extension.llm.LlmModule
 import org.pytorch.executorch.extension.llm.LlmModuleConfig
 import org.pytorch.executorch.extension.llm.LlmCallback
 import org.pytorch.executorch.extension.llm.LlmGenerationConfig
+
+
 class MainActivity : Activity() {
     private var llmModule: LlmModule? = null
     private var llmConfig: LlmModuleConfig? = null
+    private var generationConfig: LlmGenerationConfig? = null
+
+    
     private var selectedImageBitmap: Bitmap? = null
     private lateinit var webView: WebView
    private val IMAGE_PICK_CODE = 2001
@@ -66,6 +71,116 @@ private val MODEL_CONFIG_PICKER_REQUEST = 1004
         webView.loadUrl("file:///android_asset/index.html")
     }
 
+private fun releaseLlmModule() {
+    llmModule?.close()
+    llmModule = null
+    llmConfig = null
+    generationConfig = null
+}
+
+private fun generateImageDescription() {
+    val bitmap = selectedImageBitmap
+        ?: return
+
+    Thread {
+        var llm: LlmModule? = null
+
+        try {
+            val modelFile = File(filesDir, "models/model.pte")
+
+            val tokenizerFile = File(filesDir, "models/tokenizer.json")
+            tokenizerFile.parentFile?.mkdirs()
+
+            if (!tokenizerFile.exists()) {
+                assets.open("tokenizer.json").use { input ->
+                    tokenizerFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+            }
+
+            val config = LlmModuleConfig.create()
+                .modulePath(modelFile.absolutePath)
+                .tokenizerPath(tokenizerFile.absolutePath)
+                .modelType(LlmModule.MODEL_TYPE_TEXT_VISION)
+                .temperature(0.7f)
+                .numBos(0)
+                .numEos(0)
+                .loadMode(LlmModuleConfig.LOAD_MODE_FILE)
+                .build()
+
+            llm = LlmModule(config)
+            llm.load()
+
+            val width = bitmap.width
+            val height = bitmap.height
+            val pixels = IntArray(width * height)
+
+            bitmap.getPixels(
+                pixels, 0, width,
+                0, 0, width, height
+            )
+
+            val prompt =
+                "<|startoftext|><|im_start|>user\n" +
+                "<image>صف لي محتويات هذه الصورة باللغة العربية." +
+                "<|im_end|>\n" +
+                "<|im_start|>assistant\n"
+
+            val output = StringBuilder()
+
+            llm.generate(
+                pixels,
+                width,
+                height,
+                3,
+                prompt,
+                256,
+                object : LlmCallback {
+                    override fun onResult(result: String) {
+                        output.append(result)
+
+                        runOnUiThread {
+                            android.util.Log.d(
+                                "SENAN_DESCRIPTION",
+                                result
+                            )
+                        }
+                    }
+
+                    override fun onError(
+                        errorCode: Int,
+                        message: String
+                    ) {
+                        android.util.Log.e(
+                            "SENAN_DESCRIPTION",
+                            "$errorCode: $message"
+                        )
+                    }
+                },
+                false,
+                0.7f,
+                0,
+                0
+            )
+
+            android.util.Log.i(
+                "SENAN_DESCRIPTION",
+                "النتيجة: $output"
+            )
+
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "SENAN_DESCRIPTION",
+                "فشل التوليد",
+                e
+            )
+        } finally {
+            llm?.close()
+        }
+    }.start()
+}
+    
     private fun openModelPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
