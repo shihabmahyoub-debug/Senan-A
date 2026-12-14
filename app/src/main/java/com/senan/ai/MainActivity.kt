@@ -404,54 +404,44 @@ private fun inspectEosResult(): String {
             0
         )
 
-        val names = listOf(
-            "get_eos_ids",
-            "get_max_seq_len",
-            "get_max_context_len",
-            "get_vocab_size",
+        val report = StringBuilder()
+        report.append("تقرير القيم الفعلية للنموذج\n\n")
+
+        val boolMethods = listOf(
             "enable_dynamic_shape",
             "use_kv_cache",
             "use_sdpa_with_kv_cache"
         )
 
-        val report = StringBuilder()
-        report.append("تقرير فحص النموذج\n\n")
+        val intMethods = listOf(
+            "get_max_seq_len",
+            "get_max_context_len",
+            "get_vocab_size"
+        )
 
-        for (name in names) {
-            try {
-                val result = module.execute(name)[0]
-
-                val converters = result.javaClass.methods
-                    .filter {
-                        it.parameterCount == 0 &&
-                        it.name.startsWith("to")
-                    }
-                    .map { it.name }
-                    .distinct()
-                    .sorted()
-
-                report.append("$name\n")
-                report.append("نوع النتيجة: ")
-                    .append(result.javaClass.name)
-                    .append("\n")
-
-                report.append("طرق القراءة: ")
-                    .append(converters.joinToString(", "))
-                    .append("\n\n")
-
-            } catch (e: Exception) {
-                report.append("$name: ${e.message}\n\n")
-            }
+        for (name in boolMethods) {
+            val value = module.execute(name)[0].toBool()
+            report.append("$name: $value\n")
         }
+
+        for (name in intMethods) {
+            val value = module.execute(name)[0].toInt()
+            report.append("$name: $value\n")
+        }
+
+        val eos = module.execute("get_eos_ids")[0]
+        report.append("\nget_eos_ids:\n")
+        report.append(eos.toString())
 
         report.toString()
 
     } catch (e: Exception) {
-        "فشل الفحص: ${e.message}"
+        "فشل قراءة القيم: ${e.message}"
     } finally {
         module?.close()
     }
 }
+
 
 
 
