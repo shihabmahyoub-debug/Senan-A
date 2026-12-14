@@ -300,12 +300,12 @@ private fun testMultimodalMerge(): String {
                 longArrayOf(1, ids.size.toLong())
             )
 
-            val imageData =
-    imageEmbeddings.getDataAsFloatArray()
-
+            val textEmbeddingTensor = module.execute(
+    "token_embedding",
+    EValue.from(idsTensor)
+)[0].toTensor()
             // 4. قراءة تضمينات الصورة
-            val imageData =
-                imageEmbeddings.getDataAsFloatArray()
+            val imageDataTensor = imageEmbeddings
 
             val imageTokens = 256
             val hiddenSize = 1024
