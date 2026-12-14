@@ -305,7 +305,11 @@ private fun testMultimodalMerge(): String {
     EValue.from(idsTensor)
 )[0].toTensor()
             // 4. قراءة تضمينات الصورة
-            val imageDataTensor = imageEmbeddings
+            // 4. قراءة تضمينات الصورة والنص
+val imageData = imageEmbeddings.getDataAsFloatArray()
+
+val textEmbeddings =
+    textEmbeddingTensor.getDataAsFloatArray()
 
             val imageTokens = 256
             val hiddenSize = 1024
