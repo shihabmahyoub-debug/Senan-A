@@ -23,6 +23,8 @@ import android.util.Base64
 import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
+import org.pytorch.executorch.Tensor_float32
+
 class MainActivity : Activity() {
     private var selectedImageBitmap: Bitmap? = null
     private lateinit var webView: WebView
