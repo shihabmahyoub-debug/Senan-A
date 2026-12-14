@@ -24,8 +24,12 @@ import org.pytorch.executorch.Tensor
 import org.pytorch.executorch.EValue
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import org.pytorch.executorch.extension.llm.LlmModule
-
+import org.pytorch.executorch.extension.llm.LlmModuleConfig
+import org.pytorch.executorch.extension.llm.LlmCallback
+import org.pytorch.executorch.extension.llm.LlmGenerationConfig
 class MainActivity : Activity() {
+    private var llmModule: LlmModule? = null
+    private var llmConfig: LlmModuleConfig? = null
     private var selectedImageBitmap: Bitmap? = null
     private lateinit var webView: WebView
    private val IMAGE_PICK_CODE = 2001
