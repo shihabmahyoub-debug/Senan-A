@@ -138,15 +138,15 @@ private fun generateImageDescription() {
                 256,
                 object : LlmCallback {
                     override fun onResult(result: String) {
-                        output.append(result)
+    output.append(result)
 
-                        runOnUiThread {
-                            android.util.Log.d(
-                                "SENAN_DESCRIPTION",
-                                result
-                            )
-                        }
-                    }
+    runOnUiThread {
+        webView.evaluateJavascript(
+            "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote(output.toString())};",
+            null
+        )
+    }
+}
 
                     override fun onError(
                         errorCode: Int,
