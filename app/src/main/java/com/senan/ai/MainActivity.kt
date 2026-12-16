@@ -1036,5 +1036,11 @@ fun inspectTokenizerTokens(): String {
         tokenizer?.close()
     }
 }
+   @JavascriptInterface
+fun describeSelectedImage() {
+    runOnUiThread {
+        this@MainActivity.generateImageDescription()
+    }
+} 
     }
 }
