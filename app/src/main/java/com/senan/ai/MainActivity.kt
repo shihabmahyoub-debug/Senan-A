@@ -1039,8 +1039,12 @@ fun inspectTokenizerTokens(): String {
    @JavascriptInterface
 fun describeSelectedImage() {
     runOnUiThread {
+        webView.evaluateJavascript(
+            "document.getElementById('imageDescriptionResult').textContent = 'بدأ تحليل الصورة...';",
+            null
+        )
         this@MainActivity.generateImageDescription()
     }
-} 
+}
     }
 }
