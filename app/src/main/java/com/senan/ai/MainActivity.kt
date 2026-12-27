@@ -117,15 +117,21 @@ private fun generateImageDescription() {
             llm = loadedLlm
             loadedLlm.load()
 
-            val width = bitmap.width
-            val height = bitmap.height
+            val resizedBitmap = Bitmap.createScaledBitmap(
+    bitmap,
+    512,
+    512,
+    true
+)
 
-            val pixels = IntArray(width * height)
+val width = 512
+val height = 512
 
-            bitmap.getPixels(
-                pixels, 0, width,
-                0, 0, width, height
-            )
+val pixels = IntArray(width * height)
+            resizedBitmap.getPixels(
+    pixels, 0, width,
+    0, 0, width, height
+)
 
             // تحويل الصورة إلى RGB Float32
             val imageData = FloatArray(width * height * 3)
