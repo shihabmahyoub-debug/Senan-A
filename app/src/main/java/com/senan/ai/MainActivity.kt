@@ -149,36 +149,52 @@ private fun generateImageDescription() {
 }
 
                     override fun onError(
-                        errorCode: Int,
-                        message: String
-                    ) {
-                        android.util.Log.e(
-                            "SENAN_DESCRIPTION",
-                            "$errorCode: $message"
-                        )
-                    }
-                },
-                false,
-                0.7f,
-                0,
-                0
-            )
+    errorCode: Int,
+    message: String
+) {
+    runOnUiThread {
+        webView.evaluateJavascript(
+            "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("خطأ التوليد ($errorCode): $message")};",
+            null
+        )
+    }
+}
+},
+false,
+0.7f,
+0,
+0
+)
 
-            android.util.Log.i(
-                "SENAN_DESCRIPTION",
-                "النتيجة: $output"
-            )
+runOnUiThread {
+    webView.evaluateJavascript(
+        "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote(output.toString())};",
+        null
+    )
+}
 
-        } catch (e: Exception) {
-            android.util.Log.e(
-                "SENAN_DESCRIPTION",
-                "فشل التوليد",
-                e
-            )
-        } finally {
-            llm?.close()
-        }
-    }.start()
+android.util.Log.i(
+    "SENAN_DESCRIPTION",
+    "النتيجة: $output"
+)
+
+} catch (e: Exception) {
+    runOnUiThread {
+        webView.evaluateJavascript(
+            "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("فشل التوليد: ${e.message}")};",
+            null
+        )
+    }
+
+    android.util.Log.e(
+        "SENAN_DESCRIPTION",
+        "فشل التوليد",
+        e
+    )
+} finally {
+    llm?.close()
+}
+}.start()
 }
     
     private fun openModelPicker() {
