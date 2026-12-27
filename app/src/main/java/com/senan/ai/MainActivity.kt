@@ -137,17 +137,17 @@ val pixels = IntArray(width * height)
             val imageData = FloatArray(width * height * 3)
 
             for (i in pixels.indices) {
-                val pixel = pixels[i]
+    val pixel = pixels[i]
 
-                imageData[i * 3] =
-                    (((pixel shr 16) and 0xFF) / 255f - 0.5f) / 0.5f
+    imageData[i] =
+        (((pixel shr 16) and 0xFF) / 255f - 0.5f) / 0.5f
 
-                imageData[i * 3 + 1] =
-                    (((pixel shr 8) and 0xFF) / 255f - 0.5f) / 0.5f
+    imageData[width * height + i] =
+        (((pixel shr 8) and 0xFF) / 255f - 0.5f) / 0.5f
 
-                imageData[i * 3 + 2] =
-                    ((pixel and 0xFF) / 255f - 0.5f) / 0.5f
-            }
+    imageData[2 * width * height + i] =
+        ((pixel and 0xFF) / 255f - 0.5f) / 0.5f
+}
 
             val prompt =
                 "<|startoftext|><|im_start|>user\n" +
