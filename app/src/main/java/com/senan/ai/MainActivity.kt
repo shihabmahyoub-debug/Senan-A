@@ -78,15 +78,19 @@ private fun releaseLlmModule() {
     generationConfig = null
 }
 
+
 private fun generateImageDescription() {
-    val bitmap = selectedImageBitmap
-        ?: return
+    val bitmap = selectedImageBitmap ?: return
 
     Thread {
         var llm: LlmModule? = null
 
         try {
             val modelFile = File(filesDir, "models/model.pte")
+
+            if (!modelFile.exists()) {
+                throw Exception("ملف النموذج غير موجود")
+            }
 
             val tokenizerFile = File(filesDir, "models/tokenizer.json")
             tokenizerFile.parentFile?.mkdirs()
@@ -109,17 +113,35 @@ private fun generateImageDescription() {
                 .loadMode(LlmModuleConfig.LOAD_MODE_FILE)
                 .build()
 
-            llm = LlmModule(config)
-            llm.load()
+            val loadedLlm = LlmModule(config)
+            llm = loadedLlm
+            loadedLlm.load()
 
             val width = bitmap.width
             val height = bitmap.height
+
             val pixels = IntArray(width * height)
 
             bitmap.getPixels(
                 pixels, 0, width,
                 0, 0, width, height
             )
+
+            // تحويل الصورة إلى RGB Float32
+            val imageData = FloatArray(width * height * 3)
+
+            for (i in pixels.indices) {
+                val pixel = pixels[i]
+
+                imageData[i * 3] =
+                    (((pixel shr 16) and 0xFF) / 255f - 0.5f) / 0.5f
+
+                imageData[i * 3 + 1] =
+                    (((pixel shr 8) and 0xFF) / 255f - 0.5f) / 0.5f
+
+                imageData[i * 3 + 2] =
+                    ((pixel and 0xFF) / 255f - 0.5f) / 0.5f
+            }
 
             val prompt =
                 "<|startoftext|><|im_start|>user\n" +
@@ -129,73 +151,77 @@ private fun generateImageDescription() {
 
             val output = StringBuilder()
 
-            llm.generate(
-                pixels,
+            runOnUiThread {
+                webView.evaluateJavascript(
+                    "document.getElementById('imageDescriptionResult').textContent = 'جارٍ تحليل الصورة...';",
+                    null
+                )
+            }
+
+            // إرسال الصورة إلى محرك الرؤية
+            loadedLlm.prefillImages(
+                imageData,
                 width,
                 height,
-                3,
-                prompt,
-                256,
-                object : LlmCallback {
-                    override fun onResult(result: String) {
-    output.append(result)
+                3
+            )
 
-    runOnUiThread {
-        webView.evaluateJavascript(
-            "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote(output.toString())};",
-            null
-        )
-    }
-}
+            // توليد وصف الصورة
+            loadedLlm.generate(
+                prompt,
+                object : LlmCallback {
+
+                    override fun onResult(result: String) {
+                        output.append(result)
+
+                        runOnUiThread {
+                            webView.evaluateJavascript(
+                                "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote(output.toString())};",
+                                null
+                            )
+                        }
+                    }
 
                     override fun onError(
-    errorCode: Int,
-    message: String
-) {
-    runOnUiThread {
-        webView.evaluateJavascript(
-            "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("خطأ التوليد ($errorCode): $message")};",
-            null
-        )
-    }
-}
-},
-false,
-0.7f,
-0,
-0
-)
+                        errorCode: Int,
+                        message: String
+                    ) {
+                        runOnUiThread {
+                            webView.evaluateJavascript(
+                                "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("خطأ التوليد ($errorCode): $message")};",
+                                null
+                            )
+                        }
+                    }
+                }
+            )
 
-runOnUiThread {
-    webView.evaluateJavascript(
-        "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote(output.toString())};",
-        null
-    )
+            android.util.Log.i(
+                "SENAN_DESCRIPTION",
+                "النتيجة: $output"
+            )
+
+        } catch (e: Exception) {
+            runOnUiThread {
+                webView.evaluateJavascript(
+                    "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("فشل التوليد: ${e.message}")};",
+                    null
+                )
+            }
+
+            android.util.Log.e(
+                "SENAN_DESCRIPTION",
+                "فشل التوليد",
+                e
+            )
+
+        } finally {
+            llm?.close()
+        }
+
+    }.start()
 }
 
-android.util.Log.i(
-    "SENAN_DESCRIPTION",
-    "النتيجة: $output"
-)
-
-} catch (e: Exception) {
-    runOnUiThread {
-        webView.evaluateJavascript(
-            "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("فشل التوليد: ${e.message}")};",
-            null
-        )
-    }
-
-    android.util.Log.e(
-        "SENAN_DESCRIPTION",
-        "فشل التوليد",
-        e
-    )
-} finally {
-    llm?.close()
-}
-}.start()
-}
     
     private fun openModelPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
