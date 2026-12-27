@@ -175,7 +175,7 @@ val pixels = IntArray(width * height)
             // توليد وصف الصورة
 loadedLlm.generate(
     prompt,
-    256,
+    512,
     object : LlmCallback {
 
                     override fun onResult(result: String) {
