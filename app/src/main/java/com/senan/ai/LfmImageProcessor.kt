@@ -16,11 +16,11 @@ class LfmImageProcessor {
     }
 
     data class ProcessedImage(
-        val bitmap: Bitmap,
-        val width: Int,
-        val height: Int,
-        val imageData: FloatArray
-    )
+    val bitmap: Bitmap,
+    val width: Int,
+    val height: Int,
+    val imageData: FloatArray
+)
 
     private fun normalize(value: Int): Float {
         val scaled = value / 255f
@@ -75,5 +75,266 @@ class LfmImageProcessor {
             height = IMAGE_SIZE,
             imageData = toTensor(resized)
         )
+  
     }
+
+private fun roundByFactor(
+    number: Double,
+    factor: Int
+): Int {
+    return (number / factor).roundToInt() * factor
 }
+
+fun smartResize(
+    height: Int,
+    width: Int
+): Pair<Int, Int> {
+
+    require(height > 0 && width > 0)
+
+    val factor = PATCH_SIZE * 2
+
+    val minPixels =
+        64 * PATCH_SIZE * PATCH_SIZE * 4
+
+    val maxPixels =
+        MAX_IMAGE_TOKENS * PATCH_SIZE * PATCH_SIZE * 4
+
+    var newHeight = maxOf(
+        factor,
+        roundByFactor(height.toDouble(), factor)
+    )
+
+    var newWidth = maxOf(
+        factor,
+        roundByFactor(width.toDouble(), factor)
+    )
+
+    if (newHeight.toLong() * newWidth > maxPixels) {
+
+        val beta = kotlin.math.sqrt(
+            height.toDouble() * width / maxPixels
+        )
+
+        newHeight = maxOf(
+            factor,
+            (kotlin.math.floor(
+                height / beta / factor
+            ) * factor).toInt()
+        )
+
+        newWidth = maxOf(
+            factor,
+            (kotlin.math.floor(
+                width / beta / factor
+            ) * factor).toInt()
+        )
+
+    } else if (newHeight.toLong() * newWidth < minPixels) {
+
+        val beta = kotlin.math.sqrt(
+            minPixels.toDouble() / (height.toDouble() * width)
+        )
+
+        newHeight = (
+            kotlin.math.ceil(
+                height * beta / factor
+            ) * factor
+        ).toInt()
+
+        newWidth = (
+            kotlin.math.ceil(
+                width * beta / factor
+            ) * factor
+        ).toInt()
+    }
+
+    return Pair(newWidth, newHeight)
+}
+
+fun isImageTooLarge(
+    height: Int,
+    width: Int
+): Boolean {
+
+    val factor = PATCH_SIZE * 2
+
+    val adjustedHeight = maxOf(
+        PATCH_SIZE,
+        roundByFactor(height.toDouble(), factor)
+    )
+
+    val adjustedWidth = maxOf(
+        PATCH_SIZE,
+        roundByFactor(width.toDouble(), factor)
+    )
+
+    val maxPixels =
+        MAX_IMAGE_TOKENS *
+        PATCH_SIZE *
+        PATCH_SIZE *
+        4
+
+    return adjustedHeight.toDouble() *
+        adjustedWidth > maxPixels * 2.0
+}
+private data class GridSize(
+    val width: Int,
+    val height: Int
+)
+
+private fun selectBestGrid(width: Int, height: Int): GridSize {
+    val candidates = mutableListOf<GridSize>()
+
+    for (n in 2..MAX_TILES) {
+        for (w in 1..n) {
+            for (h in 1..n) {
+                if (w * h in 2..MAX_TILES) {
+                    candidates.add(GridSize(w, h))
+                }
+            }
+        }
+    }
+
+    val sortedCandidates = candidates
+        .distinct()
+        .sortedBy { it.width * it.height }
+
+    if (sortedCandidates.isEmpty()) {
+        return GridSize(1, 1)
+    }
+
+    val aspectRatio = width.toDouble() / height.toDouble()
+    val originalArea = width.toDouble() * height.toDouble()
+
+    var bestGrid = GridSize(1, 1)
+    var bestDiff = Double.POSITIVE_INFINITY
+
+    for (grid in sortedCandidates) {
+        val targetRatio =
+            grid.width.toDouble() / grid.height.toDouble()
+
+        val diff = kotlin.math.abs(aspectRatio - targetRatio)
+
+        if (diff < bestDiff) {
+            bestDiff = diff
+            bestGrid = grid
+        } else if (diff == bestDiff) {
+            val targetArea =
+                IMAGE_SIZE.toDouble() *
+                IMAGE_SIZE.toDouble() *
+                grid.width.toDouble() *
+                grid.height.toDouble()
+
+            if (originalArea > 0.5 * targetArea) {
+                bestGrid = grid
+            }
+        }
+    }
+
+    return bestGrid
+}
+private fun splitIntoTiles(bitmap: Bitmap): List<Bitmap> {
+
+    val grid = selectBestGrid(
+        bitmap.width,
+        bitmap.height
+    )
+
+    val targetWidth = IMAGE_SIZE * grid.width
+    val targetHeight = IMAGE_SIZE * grid.height
+
+    val resized = Bitmap.createScaledBitmap(
+        bitmap,
+        targetWidth,
+        targetHeight,
+        true
+    )
+
+    val tiles = mutableListOf<Bitmap>()
+
+    for (row in 0 until grid.height) {
+        for (column in 0 until grid.width) {
+
+            val left = column * IMAGE_SIZE
+            val top = row * IMAGE_SIZE
+
+            val tile = Bitmap.createBitmap(
+                resized,
+                left,
+                top,
+                IMAGE_SIZE,
+                IMAGE_SIZE
+            )
+
+            tiles.add(tile)
+        }
+    }
+
+    return tiles
+}
+private fun createLfmThumbnail(bitmap: Bitmap): Bitmap {
+
+    val (newWidth, newHeight) = smartResize(
+        bitmap.height,
+        bitmap.width
+    )
+
+    return Bitmap.createScaledBitmap(
+        bitmap,
+        newWidth,
+        newHeight,
+        true
+    )
+}
+
+private fun highResPreprocessor(
+    bitmap: Bitmap
+): Triple<List<Bitmap>, Int, Int> {
+
+    val grid = selectBestGrid(
+        bitmap.width,
+        bitmap.height
+    )
+
+    val targetWidth = IMAGE_SIZE * grid.width
+    val targetHeight = IMAGE_SIZE * grid.height
+
+    val resized = Bitmap.createScaledBitmap(
+        bitmap,
+        targetWidth,
+        targetHeight,
+        true
+    )
+
+    val patches = mutableListOf<Bitmap>()
+
+    for (row in 0 until grid.height) {
+        for (col in 0 until grid.width) {
+
+            val left = col * IMAGE_SIZE
+            val top = row * IMAGE_SIZE
+
+            val patch = Bitmap.createBitmap(
+                resized,
+                left,
+                top,
+                IMAGE_SIZE,
+                IMAGE_SIZE
+            )
+
+            patches.add(patch)
+        }
+    }
+
+    return Triple(
+        patches,
+        grid.height,
+        grid.width
+    )
+}
+
+}
+
+
+
