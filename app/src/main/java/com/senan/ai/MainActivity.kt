@@ -1030,14 +1030,18 @@ fun inspectTokenizerTokens(): String {
         )
 
         val names = listOf(
-            "<|startoftext|>",
-            "<|im_start|>",
-            "<|im_end|>",
-            "<image>",
-            "<|image_start|>",
-            "<|image_end|>",
-            "<|img_thumbnail|>"
-        )
+    "<|startoftext|>",
+    "<|im_start|>",
+    "<|im_end|>",
+    "<image>",
+    "<|image_start|>",
+    "<|image_end|>",
+    "<|img_thumbnail|>",
+    "<|img_row_1_col_1|>",
+    "<|img_row_1_col_2|>",
+    "<|img_row_2_col_1|>",
+    "<|img_row_2_col_2|>"
+)
 
         val result = JSONObject()
         val added = root.optJSONArray("added_tokens")
