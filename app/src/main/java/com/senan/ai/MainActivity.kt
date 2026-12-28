@@ -177,7 +177,24 @@ val multimodalInput = mergeMultimodalEmbeddings(
     encodedImages,
     imagePositions
 ) 
-val textEmbeddings = encodeTextTokens(
+val embeddingsTensor = org.pytorch.executorch.Tensor.fromBlob(
+    multimodalInput.embeddings,
+    longArrayOf(
+        1,
+        multimodalInput.sequenceLength.toLong(),
+        multimodalInput.hiddenSize.toLong()
+    )
+)
+val positionTensor = org.pytorch.executorch.Tensor.fromBlob(
+    LongArray(multimodalInput.sequenceLength) { it.toLong() },
+    longArrayOf(multimodalInput.sequenceLength.toLong())
+)
+val decoderResult = modelModule.execute(
+    "text_decoder",
+    org.pytorch.executorch.EValue.from(embeddingsTensor),
+    org.pytorch.executorch.EValue.from(positionTensor)
+)
+            val textEmbeddings = encodeTextTokens(
     module,
     tokenIds
 )            
