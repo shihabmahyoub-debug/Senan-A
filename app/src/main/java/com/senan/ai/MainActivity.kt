@@ -33,8 +33,6 @@ class MainActivity : Activity() {
     private var llmModule: LlmModule? = null
     private var llmConfig: LlmModuleConfig? = null
     private var generationConfig: LlmGenerationConfig? = null
-
-    
     private var selectedImageBitmap: Bitmap? = null
     private lateinit var webView: WebView
    private val IMAGE_PICK_CODE = 2001
@@ -42,6 +40,18 @@ class MainActivity : Activity() {
     private val TOKENIZER_PICKER_REQUEST = 1002
 private val TOKENIZER_CONFIG_PICKER_REQUEST = 1003
 private val MODEL_CONFIG_PICKER_REQUEST = 1004
+   
+private data class MultimodalInput(
+    val embeddings: FloatArray,
+    val sequenceLength: Int,
+    val hiddenSize: Int,
+    val imagePositions: List<Int>
+)
+
+    
+    
+    
+    
     fun openImagePicker() {
     val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
         type = "image/*"
@@ -1103,5 +1113,234 @@ fun describeSelectedImage() {
         this@MainActivity.generateImageDescription()
     }
 }
+   
+}
+
+
+private fun encodeImages(
+    tiles: List<FloatArray>
+): List<FloatArray> {
+
+    val encodedImages = mutableListOf<FloatArray>()
+
+    val modelFile = File(filesDir, "models/model.pte")
+
+    if (!modelFile.exists()) {
+        throw Exception("ملف النموذج غير موجود")
     }
+
+    val module = org.pytorch.executorch.Module.load(
+        modelFile.absolutePath,
+        org.pytorch.executorch.Module.LOAD_MODE_FILE,
+        0
+    )
+
+    try {
+        for (imageData in tiles) {
+
+            val inputTensor = org.pytorch.executorch.Tensor.fromBlob(
+                imageData,
+                longArrayOf(1, 3, 512, 512)
+            )
+
+            val result = module.execute(
+                "vision_encoder",
+                org.pytorch.executorch.EValue.from(inputTensor)
+            )
+
+            val outputTensor = result[0].toTensor()
+
+            encodedImages.add(
+                outputTensor.dataAsFloatArray
+            )
+        }
+    } finally {
+        module.close()
+    }
+
+    return encodedImages
+}
+
+private fun mergeEncodedImages(
+    encodedImages: List<FloatArray>
+): FloatArray {
+
+    if (encodedImages.isEmpty()) {
+        throw Exception("لا توجد صور مرمّزة")
+    }
+
+    val expectedSize = 256 * 1024
+
+    encodedImages.forEachIndexed { index, image ->
+
+        if (image.size != expectedSize) {
+            throw Exception(
+                "حجم مخرجات الصورة رقم ${index + 1} غير صحيح: ${image.size}"
+            )
+        }
+    }
+
+    val merged = FloatArray(
+        encodedImages.size * expectedSize
+    )
+
+    var offset = 0
+
+    for (image in encodedImages) {
+        image.copyInto(
+            merged,
+            destinationOffset = offset
+        )
+
+        offset += image.size
+    }
+
+    return merged
+}
+
+
+private fun mergeMultimodalEmbeddings(
+    textEmbeddings: FloatArray,
+    encodedImages: List<FloatArray>,
+    imagePositions: List<Int>
+): MultimodalInput {
+
+    val hiddenSize = 1024
+    val imageTokenCount = 256
+
+    if (textEmbeddings.size % hiddenSize != 0) {
+        throw Exception("حجم تضمينات النص غير صحيح")
+    }
+
+    if (encodedImages.size != imagePositions.size) {
+        throw Exception("عدد الصور لا يطابق عدد مواضعها")
+    }
+
+    val textLength = textEmbeddings.size / hiddenSize
+
+    val finalLength =
+        textLength + encodedImages.size * (imageTokenCount - 1)
+
+    val merged = FloatArray(finalLength * hiddenSize)
+
+    val sortedImages = imagePositions.indices.sortedBy {
+        imagePositions[it]
+    }
+
+    var textIndex = 0
+    var outputIndex = 0
+    val finalImagePositions = mutableListOf<Int>()
+
+    for (imageIndex in sortedImages) {
+
+        val position = imagePositions[imageIndex]
+
+        if (position < textIndex || position >= textLength) {
+            throw Exception("موضع الصورة خارج تسلسل النص")
+        }
+
+        val textCount = position - textIndex
+
+        if (textCount > 0) {
+            val count = textCount * hiddenSize
+
+            textEmbeddings.copyInto(
+                merged,
+                outputIndex * hiddenSize,
+                textIndex * hiddenSize,
+                textIndex * hiddenSize + count
+            )
+
+            outputIndex += textCount
+        }
+
+        val image = encodedImages[imageIndex]
+
+        if (image.size != imageTokenCount * hiddenSize) {
+            throw Exception("شكل تضمينات الصورة غير صحيح")
+        }
+
+        finalImagePositions.add(outputIndex)
+
+        image.copyInto(
+            merged,
+            outputIndex * hiddenSize
+        )
+
+        outputIndex += imageTokenCount
+        textIndex = position + 1
+    }
+
+    val remainingText = textLength - textIndex
+
+    if (remainingText > 0) {
+        textEmbeddings.copyInto(
+            merged,
+            outputIndex * hiddenSize,
+            textIndex * hiddenSize,
+            textEmbeddings.size
+        )
+
+        outputIndex += remainingText
+    }
+
+    return MultimodalInput(
+        embeddings = merged,
+        sequenceLength = outputIndex,
+        hiddenSize = hiddenSize,
+        imagePositions = finalImagePositions
+    )
+}
+
+private fun encodeTextTokens(
+    module: org.pytorch.executorch.Module,
+    tokenIds: LongArray
+): FloatArray {
+
+    if (tokenIds.isEmpty()) {
+        throw Exception("قائمة رموز النص فارغة")
+    }
+
+    val inputTensor = org.pytorch.executorch.Tensor.fromBlob(
+        tokenIds,
+        longArrayOf(1, tokenIds.size.toLong())
+    )
+
+    val result = module.execute(
+        "token_embedding",
+        org.pytorch.executorch.EValue.from(inputTensor)
+    )
+
+    val outputTensor = result[0].toTensor()
+
+    val expectedSize = tokenIds.size * 1024
+
+    val embeddings = outputTensor.dataAsFloatArray
+
+    if (embeddings.size != expectedSize) {
+        throw Exception(
+            "حجم تضمينات النص غير متوقع: ${embeddings.size}"
+        )
+    }
+
+    return embeddings
+}
+
+private fun getImageTokenCount(
+    width: Int,
+    height: Int
+): Int {
+
+    val factor = PATCH_SIZE * 2
+
+    require(width > 0 && height > 0)
+
+    require(width % factor == 0 && height % factor == 0) {
+        "أبعاد الصورة يجب أن تكون من مضاعفات $factor"
+    }
+
+    return (width / factor) * (height / factor)
+}
+
+
 }
