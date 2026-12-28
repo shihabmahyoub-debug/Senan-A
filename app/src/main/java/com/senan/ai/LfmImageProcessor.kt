@@ -436,6 +436,22 @@ fun buildImageTokenSequence(
     return tokens
 }
 
+private fun getImageTokenCount(
+    width: Int,
+    height: Int
+): Int {
+
+    val factor = PATCH_SIZE * 2
+
+    require(width > 0 && height > 0)
+
+    require(width % factor == 0 && height % factor == 0) {
+        "أبعاد الصورة ليست من مضاعفات $factor"
+    }
+
+    return (width / factor) * (height / factor)
+}
+
 
 }
 
