@@ -104,7 +104,11 @@ private fun generateImageDescription() {
 
             val tokenizerFile = File(filesDir, "models/tokenizer.json")
             tokenizerFile.parentFile?.mkdirs()
-
+             val tokenizer = HuggingFaceTokenizer.newInstance(
+    assets.open("tokenizer.json"),
+    Collections.emptyMap<String, String>()
+)
+            
             if (!tokenizerFile.exists()) {
                 assets.open("tokenizer.json").use { input ->
                     tokenizerFile.outputStream().use { output ->
@@ -125,20 +129,59 @@ private fun generateImageDescription() {
 
             val loadedLlm = LlmModule(config)
             llm = loadedLlm
-
             loadedLlm.load()
-
+            val modelModule = org.pytorch.executorch.Module.load(
+    modelFile.absolutePath,
+    org.pytorch.executorch.Module.LOAD_MODE_FILE,
+    0
+)
             val processor = LfmImageProcessor()
             val processedImage = processor.process(bitmap)
+            val imageTokens = processor.buildImageTokenSequence(
+    processedImage.tiles,
+    processedImage.numRows,
+    processedImage.numCols,
+    processedImage.thumbnail
+)
 
+val imageTokenText = imageTokens.joinToString("")
+            val allImageData = mutableListOf<FloatArray>()
+
+allImageData.addAll(processedImage.imageData)
+
+processedImage.thumbnailData?.let {
+    allImageData.add(it)
+}
+
+val encodedImages = encodeImages(allImageData)
+val prompt = processor.buildImageTokenSequence(
+    processedImage.tiles,
+    processedImage.numRows,
+    processedImage.numCols,
+    processedImage.thumbnail
+)          
             val prompt =
-                "<|startoftext|><|im_start|>user\n" +
-                "<image>صف لي محتويات هذه الصورة باللغة العربية. " +
-                "اذكر الأشياء والأشخاص والنصوص والتفاصيل المرئية بدقة، " +
-                "ولا تخمّن ما لا تستطيع رؤيته." +
-                "<|im_end|>\n" +
-                "<|im_start|>assistant\n"
+    "<|startoftext|><|im_start|>user\n" +
+    imageTokenText +
+    "صف لي محتويات هذه الصورة باللغة العربية.\n" +
+    "<|im_end|>\n" +
+    "<|im_start|>assistant\n"
 
+            val tokenIds = tokenizer.encode(prompt).map {
+    it.toLong()
+}.toLongArray()
+
+val imagePositions = findImageBlockPositions(tokenIds)
+val multimodalInput = mergeMultimodalEmbeddings(
+    textEmbeddings,
+    encodedImages,
+    imagePositions
+) 
+val textEmbeddings = encodeTextTokens(
+    module,
+    tokenIds
+)            
+            
             runOnUiThread {
                 webView.evaluateJavascript(
                     "document.getElementById('imageDescriptionResult').textContent = 'جارٍ تحليل الصورة...';",
@@ -1122,13 +1165,10 @@ fun describeSelectedImage() {
 
 
 private fun encodeImages(
-    tiles: List<FloatArray>
-): List<FloatArray> {
-
+private fun encodeImages(tiles: List<FloatArray>): List<FloatArray> {
     val encodedImages = mutableListOf<FloatArray>()
 
     val modelFile = File(filesDir, "models/model.pte")
-
     if (!modelFile.exists()) {
         throw Exception("ملف النموذج غير موجود")
     }
@@ -1141,6 +1181,9 @@ private fun encodeImages(
 
     try {
         for (imageData in tiles) {
+            require(imageData.size == 3 * 512 * 512) {
+                "حجم بيانات الصورة غير صحيح"
+            }
 
             val inputTensor = org.pytorch.executorch.Tensor.fromBlob(
                 imageData,
@@ -1152,11 +1195,13 @@ private fun encodeImages(
                 org.pytorch.executorch.EValue.from(inputTensor)
             )
 
-            val outputTensor = result[0].toTensor()
+            val output = result[0].toTensor().dataAsFloatArray
 
-            encodedImages.add(
-                outputTensor.dataAsFloatArray
-            )
+            require(output.size == 256 * 1024) {
+                "حجم مخرجات مشفر الرؤية غير صحيح"
+            }
+
+            encodedImages.add(output)
         }
     } finally {
         module.close()
@@ -1221,41 +1266,20 @@ private fun mergeMultimodalEmbeddings(
     }
 
     val textLength = textEmbeddings.size / hiddenSize
-
-    val finalLength =
-        textLength + encodedImages.size * (imageTokenCount - 1)
-
-    val merged = FloatArray(finalLength * hiddenSize)
-
+    val merged = textEmbeddings.copyOf()
     val sortedImages = imagePositions.indices.sortedBy {
         imagePositions[it]
     }
 
-    var textIndex = 0
-    var outputIndex = 0
+    var previousEnd = -1
     val finalImagePositions = mutableListOf<Int>()
 
     for (imageIndex in sortedImages) {
-
         val position = imagePositions[imageIndex]
+        val end = position + imageTokenCount
 
-        if (position < textIndex || position >= textLength) {
-            throw Exception("موضع الصورة خارج تسلسل النص")
-        }
-
-        val textCount = position - textIndex
-
-        if (textCount > 0) {
-            val count = textCount * hiddenSize
-
-            textEmbeddings.copyInto(
-                merged,
-                outputIndex * hiddenSize,
-                textIndex * hiddenSize,
-                textIndex * hiddenSize + count
-            )
-
-            outputIndex += textCount
+        if (position < 0 || end > textLength || position < previousEnd) {
+            throw Exception("موضع رموز الصورة غير صحيح")
         }
 
         val image = encodedImages[imageIndex]
@@ -1264,33 +1288,18 @@ private fun mergeMultimodalEmbeddings(
             throw Exception("شكل تضمينات الصورة غير صحيح")
         }
 
-        finalImagePositions.add(outputIndex)
-
         image.copyInto(
             merged,
-            outputIndex * hiddenSize
+            position * hiddenSize
         )
 
-        outputIndex += imageTokenCount
-        textIndex = position + 1
-    }
-
-    val remainingText = textLength - textIndex
-
-    if (remainingText > 0) {
-        textEmbeddings.copyInto(
-            merged,
-            outputIndex * hiddenSize,
-            textIndex * hiddenSize,
-            textEmbeddings.size
-        )
-
-        outputIndex += remainingText
+        finalImagePositions.add(position)
+        previousEnd = end
     }
 
     return MultimodalInput(
         embeddings = merged,
-        sequenceLength = outputIndex,
+        sequenceLength = textLength,
         hiddenSize = hiddenSize,
         imagePositions = finalImagePositions
     )
@@ -1345,6 +1354,46 @@ private fun getImageTokenCount(
 
     return (width / factor) * (height / factor)
 }
+private fun findImageTokenPositions(tokenIds: LongArray): List<Int> {
+    val imageTokenId = 396L
+    return tokenIds.indices.filter {
+        tokenIds[it] == imageTokenId
+    }
+}
+private fun findImageBlockPositions(
+    tokenIds: LongArray
+): List<Int> {
 
+    val imageTokenId = 396L
+    val positions = mutableListOf<Int>()
 
+    var i = 0
+
+    while (i < tokenIds.size) {
+
+        if (tokenIds[i] == imageTokenId) {
+            val start = i
+            var count = 0
+
+            while (i < tokenIds.size &&
+                tokenIds[i] == imageTokenId
+            ) {
+                count++
+                i++
+            }
+
+            if (count != 256) {
+                throw Exception(
+                    "عدد رموز الصورة غير صحيح: $count"
+                )
+            }
+
+            positions.add(start)
+        } else {
+            i++
+        }
+    }
+
+    return positions
+}
 }
