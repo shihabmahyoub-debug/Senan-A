@@ -148,11 +148,11 @@ private fun generateImageDescription() {
 
             // إدخال الصورة المطبّعة إلى ذاكرة النموذج
             loadedLlm.prefillImages(
-                processedImage.imageData,
-                processedImage.width,
-                processedImage.height,
-                3
-            )
+    processedImage.imageData.first(),
+    512,
+    512,
+    3
+)
 
             val output = StringBuilder()
 
@@ -1335,7 +1335,7 @@ private fun getImageTokenCount(
     height: Int
 ): Int {
 
-    val factor = PATCH_SIZE * 2
+    val factor = 32
 
     require(width > 0 && height > 0)
 
