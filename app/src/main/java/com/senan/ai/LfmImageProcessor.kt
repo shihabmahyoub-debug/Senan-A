@@ -16,10 +16,12 @@ class LfmImageProcessor {
     }
 
     data class ProcessedImage(
-    val bitmap: Bitmap,
-    val width: Int,
-    val height: Int,
-    val imageData: FloatArray
+    val tiles: List<Bitmap>,
+    val thumbnail: Bitmap?,
+    val numRows: Int,
+    val numCols: Int,
+    val imageData: List<FloatArray>,
+    val thumbnailData: FloatArray?
 )
 
     private fun normalize(value: Int): Float {
@@ -61,22 +63,39 @@ class LfmImageProcessor {
         return output
     }
 
-    fun process(bitmap: Bitmap): ProcessedImage {
-        val resized = Bitmap.createScaledBitmap(
+    
+fun process(bitmap: Bitmap): ProcessedImage {
+
+    // نموذجنا الحالي يتطلب صورة 512 × 512.
+    // نستخدم الرقع بالحجم نفسه عند الصور الكبيرة.
+
+    val processedBitmap: Bitmap
+
+    if (isImageTooLarge(bitmap.width, bitmap.height)) {
+
+        val result = highResPreprocessor(bitmap)
+
+        // مؤقتاً نستخدم أول رقعة فقط.
+        processedBitmap = result.first.first()
+
+    } else {
+
+        processedBitmap = Bitmap.createScaledBitmap(
             bitmap,
             IMAGE_SIZE,
             IMAGE_SIZE,
             true
         )
-
-        return ProcessedImage(
-            bitmap = resized,
-            width = IMAGE_SIZE,
-            height = IMAGE_SIZE,
-            imageData = toTensor(resized)
-        )
-  
     }
+
+    return ProcessedImage(
+        bitmap = processedBitmap,
+        width = IMAGE_SIZE,
+        height = IMAGE_SIZE,
+        imageData = toTensor(processedBitmap)
+    )
+}
+
 
 private fun roundByFactor(
     number: Double,
@@ -84,6 +103,7 @@ private fun roundByFactor(
 ): Int {
     return (number / factor).roundToInt() * factor
 }
+
 
 fun smartResize(
     height: Int,
@@ -95,10 +115,10 @@ fun smartResize(
     val factor = PATCH_SIZE * 2
 
     val minPixels =
-        64 * PATCH_SIZE * PATCH_SIZE * 4
+        64L * PATCH_SIZE * PATCH_SIZE * 4
 
     val maxPixels =
-        MAX_IMAGE_TOKENS * PATCH_SIZE * PATCH_SIZE * 4
+        MAX_IMAGE_TOKENS.toLong() * PATCH_SIZE * PATCH_SIZE * 4
 
     var newHeight = maxOf(
         factor,
@@ -116,24 +136,23 @@ fun smartResize(
             height.toDouble() * width / maxPixels
         )
 
-        newHeight = maxOf(
-            factor,
-            (kotlin.math.floor(
+        newHeight = (
+            kotlin.math.floor(
                 height / beta / factor
-            ) * factor).toInt()
-        )
+            ) * factor
+        ).toInt()
 
-        newWidth = maxOf(
-            factor,
-            (kotlin.math.floor(
+        newWidth = (
+            kotlin.math.floor(
                 width / beta / factor
-            ) * factor).toInt()
-        )
+            ) * factor
+        ).toInt()
 
     } else if (newHeight.toLong() * newWidth < minPixels) {
 
         val beta = kotlin.math.sqrt(
-            minPixels.toDouble() / (height.toDouble() * width)
+            minPixels.toDouble() /
+                (height.toDouble() * width)
         )
 
         newHeight = (
@@ -151,6 +170,8 @@ fun smartResize(
 
     return Pair(newWidth, newHeight)
 }
+
+
 
 fun isImageTooLarge(
     height: Int,
@@ -170,14 +191,16 @@ fun isImageTooLarge(
     )
 
     val maxPixels =
-        MAX_IMAGE_TOKENS *
+        MAX_IMAGE_TOKENS.toDouble() *
         PATCH_SIZE *
         PATCH_SIZE *
-        4
+        4 *
+        2.0
 
     return adjustedHeight.toDouble() *
-        adjustedWidth > maxPixels * 2.0
+        adjustedWidth > maxPixels
 }
+
 private data class GridSize(
     val width: Int,
     val height: Int
@@ -288,6 +311,7 @@ private fun createLfmThumbnail(bitmap: Bitmap): Bitmap {
     )
 }
 
+
 private fun highResPreprocessor(
     bitmap: Bitmap
 ): Triple<List<Bitmap>, Int, Int> {
@@ -309,21 +333,27 @@ private fun highResPreprocessor(
 
     val patches = mutableListOf<Bitmap>()
 
-    for (row in 0 until grid.height) {
-        for (col in 0 until grid.width) {
+    try {
+        for (row in 0 until grid.height) {
+            for (col in 0 until grid.width) {
 
-            val left = col * IMAGE_SIZE
-            val top = row * IMAGE_SIZE
+                val left = col * IMAGE_SIZE
+                val top = row * IMAGE_SIZE
 
-            val patch = Bitmap.createBitmap(
-                resized,
-                left,
-                top,
-                IMAGE_SIZE,
-                IMAGE_SIZE
-            )
+                val patch = Bitmap.createBitmap(
+                    resized,
+                    left,
+                    top,
+                    IMAGE_SIZE,
+                    IMAGE_SIZE
+                )
 
-            patches.add(patch)
+                patches.add(patch)
+            }
+        }
+    } finally {
+        if (resized !== bitmap && !resized.isRecycled) {
+            resized.recycle()
         }
     }
 
@@ -332,6 +362,49 @@ private fun highResPreprocessor(
         grid.height,
         grid.width
     )
+}
+
+fun buildImageTokenSequence(
+    numRows: Int,
+    numCols: Int,
+    thumbnail: Bitmap?
+): List<String> {
+
+    val tokens = mutableListOf<String>()
+
+    tokens.add("<|image_start|>")
+
+    for (row in 0 until numRows) {
+        for (col in 0 until numCols) {
+
+            tokens.add(
+                "<|img_row_${row + 1}_col_${col + 1}|>"
+            )
+
+            repeat(MAX_IMAGE_TOKENS) {
+                tokens.add("<image>")
+            }
+        }
+    }
+
+    if (thumbnail != null) {
+
+        val factor = PATCH_SIZE * 2
+
+        val thumbnailTokens =
+            (thumbnail.height / factor) *
+            (thumbnail.width / factor)
+
+        tokens.add("<|img_thumbnail|>")
+
+        repeat(thumbnailTokens) {
+            tokens.add("<image>")
+        }
+    }
+
+    tokens.add("<|image_end|>")
+
+    return tokens
 }
 
 }
