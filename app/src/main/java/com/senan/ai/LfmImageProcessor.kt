@@ -364,24 +364,39 @@ private fun highResPreprocessor(
     )
 }
 
+
 fun buildImageTokenSequence(
+    tiles: List<Bitmap>,
     numRows: Int,
     numCols: Int,
     thumbnail: Bitmap?
 ): List<String> {
 
+    require(tiles.size == numRows * numCols) {
+        "عدد Tiles لا يطابق عدد الصفوف والأعمدة"
+    }
+
     val tokens = mutableListOf<String>()
 
     tokens.add("<|image_start|>")
 
+    var tileIndex = 0
+
     for (row in 0 until numRows) {
         for (col in 0 until numCols) {
+
+            val tile = tiles[tileIndex++]
 
             tokens.add(
                 "<|img_row_${row + 1}_col_${col + 1}|>"
             )
 
-            repeat(MAX_IMAGE_TOKENS) {
+            val tokenCount = getImageTokenCount(
+                tile.width,
+                tile.height
+            )
+
+            repeat(tokenCount) {
                 tokens.add("<image>")
             }
         }
@@ -389,15 +404,14 @@ fun buildImageTokenSequence(
 
     if (thumbnail != null) {
 
-        val factor = PATCH_SIZE * 2
-
-        val thumbnailTokens =
-            (thumbnail.height / factor) *
-            (thumbnail.width / factor)
-
         tokens.add("<|img_thumbnail|>")
 
-        repeat(thumbnailTokens) {
+        val thumbnailTokenCount = getImageTokenCount(
+            thumbnail.width,
+            thumbnail.height
+        )
+
+        repeat(thumbnailTokenCount) {
             tokens.add("<image>")
         }
     }
@@ -406,6 +420,7 @@ fun buildImageTokenSequence(
 
     return tokens
 }
+
 
 }
 
