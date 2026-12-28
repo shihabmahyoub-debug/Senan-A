@@ -64,37 +64,52 @@ class LfmImageProcessor {
     }
 
     
+
 fun process(bitmap: Bitmap): ProcessedImage {
 
-    // نموذجنا الحالي يتطلب صورة 512 × 512.
-    // نستخدم الرقع بالحجم نفسه عند الصور الكبيرة.
+    val tiles: List<Bitmap>
+    val thumbnail: Bitmap?
+    val numRows: Int
+    val numCols: Int
 
-    val processedBitmap: Bitmap
-
-    if (isImageTooLarge(bitmap.width, bitmap.height)) {
+    if (isImageTooLarge(bitmap.height, bitmap.width)) {
 
         val result = highResPreprocessor(bitmap)
 
-        // مؤقتاً نستخدم أول رقعة فقط.
-        processedBitmap = result.first.first()
+        tiles = result.first
+        numRows = result.second
+        numCols = result.third
+
+        thumbnail = createLfmThumbnail(bitmap)
 
     } else {
 
-        processedBitmap = Bitmap.createScaledBitmap(
-            bitmap,
-            IMAGE_SIZE,
-            IMAGE_SIZE,
-            true
-        )
+        val resized = createLfmThumbnail(bitmap)
+
+        tiles = listOf(resized)
+        thumbnail = null
+        numRows = 1
+        numCols = 1
+    }
+
+    val imageData = tiles.map { tile ->
+        toTensor(tile)
+    }
+
+    val thumbnailData = thumbnail?.let { image ->
+        toTensor(image)
     }
 
     return ProcessedImage(
-        bitmap = processedBitmap,
-        width = IMAGE_SIZE,
-        height = IMAGE_SIZE,
-        imageData = toTensor(processedBitmap)
+        tiles = tiles,
+        thumbnail = thumbnail,
+        numRows = numRows,
+        numCols = numCols,
+        imageData = imageData,
+        thumbnailData = thumbnailData
     )
 }
+
 
 
 private fun roundByFactor(
