@@ -441,7 +441,7 @@ private fun getImageTokenCount(
     height: Int
 ): Int {
 
-    val factor = PATCH_SIZE * 2
+    val factor = 32
 
     require(width > 0 && height > 0)
 
