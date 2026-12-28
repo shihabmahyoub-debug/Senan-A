@@ -452,7 +452,6 @@ private fun getImageTokenCount(
     return (width / factor) * (height / factor)
 }
 
-
 }
 
 
