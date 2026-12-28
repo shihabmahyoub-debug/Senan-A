@@ -79,6 +79,7 @@ private fun releaseLlmModule() {
 }
 
 
+
 private fun generateImageDescription() {
     val bitmap = selectedImageBitmap ?: return
 
@@ -87,7 +88,6 @@ private fun generateImageDescription() {
 
         try {
             val modelFile = File(filesDir, "models/model.pte")
-
             if (!modelFile.exists()) {
                 throw Exception("ملف النموذج غير موجود")
             }
@@ -115,47 +115,19 @@ private fun generateImageDescription() {
 
             val loadedLlm = LlmModule(config)
             llm = loadedLlm
+
             loadedLlm.load()
 
-            val resizedBitmap = Bitmap.createScaledBitmap(
-    bitmap,
-    512,
-    512,
-    true
-)
-
-val width = 512
-val height = 512
-
-val pixels = IntArray(width * height)
-            resizedBitmap.getPixels(
-    pixels, 0, width,
-    0, 0, width, height
-)
-
-            // تحويل الصورة إلى RGB Float32
-            val imageData = FloatArray(width * height * 3)
-
-            for (i in pixels.indices) {
-    val pixel = pixels[i]
-
-    imageData[i] =
-        (((pixel shr 16) and 0xFF) / 255f - 0.5f) / 0.5f
-
-    imageData[width * height + i] =
-        (((pixel shr 8) and 0xFF) / 255f - 0.5f) / 0.5f
-
-    imageData[2 * width * height + i] =
-        ((pixel and 0xFF) / 255f - 0.5f) / 0.5f
-}
+            val processor = LfmImageProcessor()
+            val processedImage = processor.process(bitmap)
 
             val prompt =
                 "<|startoftext|><|im_start|>user\n" +
-                "<image>صف لي محتويات هذه الصورة باللغة العربية." +
+                "<image>صف لي محتويات هذه الصورة باللغة العربية. " +
+                "اذكر الأشياء والأشخاص والنصوص والتفاصيل المرئية بدقة، " +
+                "ولا تخمّن ما لا تستطيع رؤيته." +
                 "<|im_end|>\n" +
                 "<|im_start|>assistant\n"
-
-            val output = StringBuilder()
 
             runOnUiThread {
                 webView.evaluateJavascript(
@@ -164,67 +136,103 @@ val pixels = IntArray(width * height)
                 )
             }
 
-            // إرسال الصورة إلى محرك الرؤية
+            // إدخال الصورة المطبّعة إلى ذاكرة النموذج
             loadedLlm.prefillImages(
-                imageData,
-                width,
-                height,
+                processedImage.imageData,
+                processedImage.width,
+                processedImage.height,
                 3
             )
 
-            // توليد وصف الصورة
-loadedLlm.generate(
-    prompt,
-    512,
-    object : LlmCallback {
+            val output = StringBuilder()
+
+            // توليد الوصف دون إعادة عرض قالب السؤال
+            loadedLlm.generate(
+                prompt,
+                512,
+                object : LlmCallback {
 
                     override fun onResult(result: String) {
                         output.append(result)
 
                         runOnUiThread {
                             webView.evaluateJavascript(
-                                "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote(output.toString())};",
+                                "document.getElementById('imageDescriptionResult').textContent = " +
+                                    JSONObject.quote(output.toString()) + ";",
                                 null
                             )
                         }
+                    }
+
+                    override fun onStats(stats: String) {
+                        android.util.Log.i(
+                            "SENAN_DESCRIPTION",
+                            "إحصائيات التوليد: $stats"
+                        )
                     }
 
                     override fun onError(
                         errorCode: Int,
                         message: String
                     ) {
+                        android.util.Log.e(
+                            "SENAN_DESCRIPTION",
+                            "خطأ التوليد ($errorCode): $message"
+                        )
+
                         runOnUiThread {
                             webView.evaluateJavascript(
-                                "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("خطأ التوليد ($errorCode): $message")};",
+                                "document.getElementById('imageDescriptionResult').textContent = " +
+                                    JSONObject.quote(
+                                        "خطأ التوليد ($errorCode): $message"
+                                    ) + ";",
                                 null
                             )
                         }
                     }
-                }
+
+                },
+                false
             )
 
             android.util.Log.i(
                 "SENAN_DESCRIPTION",
-                "النتيجة: $output"
+                "انتهى طلب التوليد"
             )
 
         } catch (e: Exception) {
+
+            android.util.Log.e(
+                "SENAN_DESCRIPTION",
+                "فشل تحليل الصورة",
+                e
+            )
+
             runOnUiThread {
                 webView.evaluateJavascript(
-                    "document.getElementById('imageDescriptionResult').textContent = ${JSONObject.quote("فشل التوليد: ${e.message}")};",
+                    "document.getElementById('imageDescriptionResult').textContent = " +
+                        JSONObject.quote("فشل التوليد: ${e.message}") + ";",
                     null
                 )
             }
 
-            android.util.Log.e(
-                "SENAN_DESCRIPTION",
-                "فشل التوليد",
-                e
-            )
-
         } finally {
-            llm?.close()
-        }
+    try {
+        llm?.close()
+
+        android.util.Log.i(
+            "SENAN_DESCRIPTION",
+            "تم إغلاق النموذج وتحرير موارده"
+        )
+
+    } catch (e: Exception) {
+        android.util.Log.e(
+            "SENAN_DESCRIPTION",
+            "خطأ أثناء إغلاق النموذج",
+            e
+        )
+    }
+}
 
     }.start()
 }
