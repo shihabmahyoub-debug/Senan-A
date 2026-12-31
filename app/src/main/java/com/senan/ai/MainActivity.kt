@@ -27,7 +27,7 @@ import org.pytorch.executorch.extension.llm.LlmModule
 import org.pytorch.executorch.extension.llm.LlmModuleConfig
 import org.pytorch.executorch.extension.llm.LlmCallback
 import org.pytorch.executorch.extension.llm.LlmGenerationConfig
-
+import java.util.Collections
 
 class MainActivity : Activity() {
     private var llmModule: LlmModule? = null
@@ -155,12 +155,7 @@ processedImage.thumbnailData?.let {
 }
 
 val encodedImages = encodeImages(allImageData)
-val prompt = processor.buildImageTokenSequence(
-    processedImage.tiles,
-    processedImage.numRows,
-    processedImage.numCols,
-    processedImage.thumbnail
-)          
+
             val prompt = """
 <|startoftext|><|im_start|>user
 $imageTokenText
@@ -1240,10 +1235,7 @@ fun describeSelectedImage() {
 }
 
 
-private fun encodeImages(
 private fun encodeImages(tiles: List<FloatArray>): List<FloatArray> {
-    val encodedImages = mutableListOf<FloatArray>()
-
     val modelFile = File(filesDir, "models/model.pte")
     if (!modelFile.exists()) {
         throw Exception("ملف النموذج غير موجود")
