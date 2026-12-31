@@ -164,7 +164,7 @@ for (imageData in allImageData) {
 
             val prompt = """
 <|startoftext|><|im_start|>user
-$imageTokenText
+
 صف محتويات الصورة بدقة باللغة العربية. اذكر العناصر والنصوص والأزرار الظاهرة ومواقعها، ولا تخمّن ما لا تستطيع رؤيته.
 <|im_end|>
 <|im_start|>assistant
@@ -174,28 +174,7 @@ $imageTokenText
     it.toLong()
 }.toLongArray()
 
-            val textEmbeddings = encodeTextTokens(
-    modelModule,
-    tokenIds
-)
-val imagePositions = findImageBlockPositions(tokenIds)
-val multimodalInput = mergeMultimodalEmbeddings(
-    textEmbeddings,
-    encodedImages,
-    imagePositions
-) 
-val embeddingsTensor = org.pytorch.executorch.Tensor.fromBlob(
-    multimodalInput.embeddings,
-    longArrayOf(
-        1,
-        multimodalInput.sequenceLength.toLong(),
-        multimodalInput.hiddenSize.toLong()
-    )
-)
-val positionTensor = org.pytorch.executorch.Tensor.fromBlob(
-    LongArray(multimodalInput.sequenceLength) { it.toLong() },
-    longArrayOf(multimodalInput.sequenceLength.toLong())
-)
+            
             
             runOnUiThread {
                 webView.evaluateJavascript(
