@@ -78,7 +78,6 @@ private data class MultimodalInput(
         )
 
         setContentView(webView)
-        inspectGenerationInterface()
         webView.loadUrl("file:///android_asset/index.html")
     }
 
@@ -154,7 +153,14 @@ processedImage.thumbnailData?.let {
     allImageData.add(it)
 }
 
-val encodedImages = encodeImages(allImageData)
+for (imageData in allImageData) {
+    loadedLlm.prefillImages(
+        imageData,
+        512,
+        512,
+        3
+    )
+}
 
             val prompt = """
 <|startoftext|><|im_start|>user
@@ -168,6 +174,10 @@ $imageTokenText
     it.toLong()
 }.toLongArray()
 
+            val textEmbeddings = encodeTextTokens(
+    modelModule,
+    tokenIds
+)
 val imagePositions = findImageBlockPositions(tokenIds)
 val multimodalInput = mergeMultimodalEmbeddings(
     textEmbeddings,
@@ -186,10 +196,6 @@ val positionTensor = org.pytorch.executorch.Tensor.fromBlob(
     LongArray(multimodalInput.sequenceLength) { it.toLong() },
     longArrayOf(multimodalInput.sequenceLength.toLong())
 )
-            val textEmbeddings = encodeTextTokens(
-    module,
-    tokenIds
-)            
             
             runOnUiThread {
                 webView.evaluateJavascript(
@@ -319,49 +325,7 @@ private fun buildNextTokenTensor(
     )
 }
 
-private fun inspectGenerationInterface() {
-    val modelFile = File(filesDir, "models/model.pte")
 
-    if (!modelFile.exists()) {
-        android.util.Log.e(
-            "SENAN_KV",
-            "ملف النموذج غير موجود"
-        )
-        return
-    }
-
-    val module = Module.load(
-        modelFile.absolutePath,
-        Module.LOAD_MODE_FILE,
-        0
-    )
-
-    try {
-        val methods = module.methodNames()
-
-        for (method in methods) {
-            android.util.Log.i(
-                "SENAN_KV",
-                "Model method: $method"
-            )
-        }
-
-        android.util.Log.i(
-            "SENAN_KV",
-            "تم فحص واجهات النموذج"
-        )
-
-    } catch (e: Exception) {
-        android.util.Log.e(
-            "SENAN_KV",
-            "فشل فحص الواجهات",
-            e
-        )
-    } finally {
-        module.close()
-    }
-}
-    
     private fun openModelPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
